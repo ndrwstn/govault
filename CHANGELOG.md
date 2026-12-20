@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.9 — 2026-12-20
+
+- Set match detection separately for each URI in the login editor (#48, #47).
+- Review Bitwarden CSV imports in the desktop app. Strict CSV validation catches malformed input, and imports only create new items, never overwriting existing ones (#38, #39, #31).
+
 ## 0.9.8 — 2026-12-20
 
 - Upgrade to NSGo v0.7.0. Its built-in signed updater replaces Sparkle and WinSparkle. GoVault 0.9.7 can still update automatically through the existing appcasts.
