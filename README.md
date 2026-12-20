@@ -43,7 +43,7 @@ Or download `govault-<version>-macos-arm64.dmg` (Apple silicon) or `govault-<ver
 ### Linux (x86_64 and arm64)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/txchen/govault/v0.9.7/scripts/install-linux.sh | sh
+curl -fsSL https://raw.githubusercontent.com/txchen/govault/v0.9.8/scripts/install-linux.sh | sh
 ```
 
 The script detects your distribution and installs:
@@ -61,7 +61,7 @@ Before anything is installed, the script verifies the signature on the release's
 | `--system` | Install the AppImage for all users under `/usr/local` |
 | `--uninstall` | Remove GoVault (your vault cache and settings are kept) |
 
-For example: `curl -fsSL https://raw.githubusercontent.com/txchen/govault/v0.9.7/scripts/install-linux.sh | sh -s -- --appimage`
+For example: `curl -fsSL https://raw.githubusercontent.com/txchen/govault/v0.9.8/scripts/install-linux.sh | sh -s -- --appimage`
 
 GoVault needs GTK 4 on Linux; the AppImage also needs FUSE 2.
 
@@ -122,14 +122,14 @@ Bitwarden's mobile apps are native, but its desktop app is an Electron and Angul
 | | GoVault | Bitwarden Desktop 2026.10.4 |
 |---|---|---|
 | UI stack | Native views via [NSGo](https://nsgo.dev), Go, zero CGO | Electron (Chromium + Node.js) and Angular |
-| macOS download | 10.7 MB DMG (0.6.1, Apple silicon) | 350.7 MB DMG (universal) |
-| macOS app on disk | 37.1 MB (0.6.1, Apple silicon) | 1,033 MB (universal: x86_64 + arm64) |
-| Linux download (x86_64) | 14.0 MB `.deb`, 15.1 MB AppImage (0.6.1) | 163.7 MB `.deb`, 215.8 MB AppImage |
+| macOS download | 10.4 MB DMG (0.9.8, Apple silicon) | 350.7 MB DMG (universal) |
+| macOS app on disk | 35.9 MB (0.9.8, Apple silicon) | 1,033 MB (universal: x86_64 + arm64) |
+| Linux download (x86_64) | 14.5 MB `.deb`, 15.6 MB AppImage (0.9.8) | 163.7 MB `.deb`, 215.8 MB AppImage |
 | Processes while idle | 1 (0.2.5) | 4 (main, GPU, network, renderer) |
 | Memory, idle with the vault unlocked | 64 MB (0.2.5) | 464 MB in total |
 | CPU, idle with the vault unlocked | under 0.1% (0.2.5) | about 3% in total |
 
-<sub>Measured on an Apple silicon Mac running macOS 27.2. Memory is the physical footprint from `footprint`, summed over all of an app's processes. CPU is from seven `top` samples 5 seconds apart and from the CPU time each app used over the same 30 seconds. Both apps were signed in to the same account and vault (about 440 items), showing the main vault list with no item open, idle for at least 30 seconds (CPU time used: GoVault 0.02 s, Bitwarden 0.96 s). The process, memory and CPU rows were measured on GoVault 0.2.5. Download sizes are the release assets on GitHub, and GoVault's sizes are those of 0.6.1, which includes `gv`.</sub>
+<sub>Measured on an Apple silicon Mac running macOS 27.2. Memory is the physical footprint from `footprint`, summed over all of an app's processes. CPU is from seven `top` samples 5 seconds apart and from the CPU time each app used over the same 30 seconds. Both apps were signed in to the same account and vault (about 440 items), showing the main vault list with no item open, idle for at least 30 seconds (CPU time used: GoVault 0.02 s, Bitwarden 0.96 s). The process, memory and CPU rows were measured on GoVault 0.2.5. Download sizes are the release assets on GitHub, and GoVault's sizes are those of 0.9.8, which includes `gv`.</sub>
 
 GoVault does not replace everything the official app does. It has no Bitwarden Send and no browser-extension integration, and accounts are created on your server's web vault. GoVault keeps the passkeys stored in your vault, shows them on each item, and can remove them, but it cannot create passkeys or sign in with them. Use the Bitwarden browser extension for that.
 

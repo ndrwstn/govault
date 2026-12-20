@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.8 — 2026-12-20
+
+- Upgrade to NSGo v0.7.0. Its built-in signed updater replaces Sparkle and WinSparkle. GoVault 0.9.7 can still update automatically through the existing appcasts.
+- Keep Lock available in dialogs. Save works in the vault editor and its password and username generators, but no longer saves a draft behind an unrelated dialog.
+- Update the Linux AppStream metadata test to expect the MITNC-1.0 license.
+
 ## 0.9.7 — 2026-12-09
 
 - Add localized hover tooltips and stateful accessibility labels to the item header favorite, archive/unarchive, and clone icon buttons across all 10 locales (#29).
