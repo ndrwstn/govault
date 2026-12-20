@@ -305,27 +305,33 @@ func editorLoginFields(cx *core.Scope, m *AppModel, showPW *core.Signal[bool]) c
 						Class: "flex-row items-center gap-2 pl-4 pr-2 py-2",
 						Children: []core.Node{
 							icon(lucide.Globe(), 14, "text-gv-fg3"),
-							flexed(sizedInput(base.Input{
-								Disabled:      m.EditBusy.Get,
-								TestID:        fmt.Sprintf("editor-uri-%d", idx),
-								Placeholder:   "https://example.com",
-								NoAutoCorrect: true,
-								Value: func() string {
-									cur := m.EditDraft.Get()
-									if cur == nil || idx >= len(cur.URIs) {
-										return ""
-									}
-									return cur.URIs[idx].URI
+							core.View{
+								Class: "flex-1 flex-row flex-wrap gap-2",
+								Children: []core.Node{
+									sizedInput(base.Input{
+										Class:         "flex-1 min-w-[180px]",
+										Disabled:      m.EditBusy.Get,
+										TestID:        fmt.Sprintf("editor-uri-%d", idx),
+										Placeholder:   "https://example.com",
+										NoAutoCorrect: true,
+										Value: func() string {
+											cur := m.EditDraft.Get()
+											if cur == nil || idx >= len(cur.URIs) {
+												return ""
+											}
+											return cur.URIs[idx].URI
+										},
+										OnChange: func(v string) {
+											m.MutateDraft(func(d *EditDraft) {
+												if idx < len(d.URIs) {
+													d.URIs[idx].URI = v
+												}
+											})
+										},
+									}, editorFieldHeight),
+									editorURIMatch(cx, m, idx),
 								},
-								OnChange: func(v string) {
-									m.MutateDraft(func(d *EditDraft) {
-										if idx < len(d.URIs) {
-											d.URIs[idx].URI = v
-										}
-									})
-								},
-							}, editorFieldHeight)),
-							editorURIMatch(cx, m, idx),
+							},
 							removeButton(cx, m, locales.RemoveWebsite(cx), func() {
 								m.MutateDraft(func(d *EditDraft) {
 									if idx < len(d.URIs) {

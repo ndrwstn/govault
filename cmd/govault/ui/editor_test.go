@@ -7,6 +7,24 @@ import (
 	"github.com/txchen/govault/internal/vaultcore/state"
 )
 
+func TestEditorURIMatchWrapsInNarrowPane(t *testing.T) {
+	app, m, root := startSecurityApp(t, newMockVaultService(state.StatusUnlocked), PlatformHooks{})
+	app.Post(func() { m.StartCreateCipher(root) })
+	app.WaitFor("id:editor-uri-0", 2*time.Second)
+	uri := app.Find("id:editor-uri-0").Bounds()
+	match := app.Find("id:editor-uri-match-0").Bounds()
+	if match.Origin.Y != uri.Origin.Y || match.Origin.X < uri.Origin.X+uri.Size.Width {
+		t.Fatalf("expected side-by-side fields: URI %v, match %v", uri, match)
+	}
+
+	app.Resize(MainWindowMinWidth, 900)
+	uri = app.Find("id:editor-uri-0").Bounds()
+	match = app.Find("id:editor-uri-match-0").Bounds()
+	if match.Origin.Y < uri.Origin.Y+uri.Size.Height || uri.Size.Width < match.Size.Width {
+		t.Fatalf("expected match below a full-width URI: URI %v, match %v", uri, match)
+	}
+}
+
 func TestEditorSavesMatchModePerURI(t *testing.T) {
 	svc := newMockVaultService(state.StatusUnlocked)
 	app, m, root := startSecurityApp(t, svc, PlatformHooks{})
