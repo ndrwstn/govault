@@ -486,7 +486,7 @@ func ImportView(cx *core.Scope, m *AppModel) core.Node {
 }
 
 func importReview(cx *core.Scope, m *AppModel, sess *ImportSession) core.Node {
-	batch := func(testID, label string, onPress func()) core.Node {
+	batch := func(testID, label string, onPress func()) ui.Button {
 		return ui.Button{TestID: testID, Text: label, Variant: ui.ButtonSecondary, Size: ui.SizeSmall, OnPress: onPress}
 	}
 	return core.View{
@@ -499,6 +499,8 @@ func importReview(cx *core.Scope, m *AppModel, sess *ImportSession) core.Node {
 						m.ImportRev.Get()
 						p := sess.Plan
 						c := p.Counts()
+						update := batch("import-update-conflicts", locales.UpdateAllConflicts(cx), func() { m.BatchImport(export.ClassConflict, export.ActionUpdate) })
+						update.Disabled = func() bool { return p.FromCSV }
 						blocks := []core.Node{
 							core.View{
 								Class: "gap-1",
@@ -517,7 +519,7 @@ func importReview(cx *core.Scope, m *AppModel, sess *ImportSession) core.Node {
 									batch("import-all-new", locales.SelectAllNew(cx), func() { m.BatchImport(export.ClassNew, export.ActionCreate) }),
 									batch("import-skip-conflicts", locales.SkipAllConflicts(cx), func() { m.BatchImport(export.ClassConflict, export.ActionSkip) }),
 									batch("import-copy-conflicts", locales.CopyAllConflicts(cx), func() { m.BatchImport(export.ClassConflict, export.ActionCreate) }),
-									batch("import-update-conflicts", locales.UpdateAllConflicts(cx), func() { m.BatchImport(export.ClassConflict, export.ActionUpdate) }),
+									update,
 									batch("import-skip-all", locales.SkipAll(cx), m.SkipAllImport),
 								},
 							},
@@ -631,6 +633,8 @@ func importRow(m *AppModel, p *export.Plan, i int) core.Node {
 		}
 		notes := []string{locales.ImportDiffers(cx, joinList(fields), m.importDestination(e.Match))}
 		switch {
+		case p.FromCSV:
+			notes = append(notes, locales.ImportCannotUpdateCSV(cx))
 		case e.UpdateBlocked == export.UpdateBlockedIncomplete:
 			notes = append(notes, locales.ImportCannotUpdateIncomplete(cx))
 		case e.UpdateBlocked == export.UpdateBlockedUnmatchable:

@@ -568,6 +568,7 @@ importFailed: 匯入失敗
 backupFileTooLarge: "檔案大小超過 {size, number, integer} MiB。"
 backupPasswordRequired: 請輸入備份密碼。
 incorrectBackupPassword: 備份密碼不正確。
+notBitwardenCSV: 這不是有效的 Bitwarden CSV 匯出檔案。
 notBitwardenExport: 這不是 Bitwarden JSON 匯出檔案。
 backupAccountRestricted: 此備份已綁定至原帳戶。請將其重新匯出為受密碼保護的檔案。
 importResult: "匯入完成：新增 {created, number, integer} 個，更新 {updated, number, integer} 個"
@@ -597,6 +598,7 @@ organizationCollections: "{organization} · {collections}"
 showIdentical: "{count, plural, other {顯示 # 個相同的項目}}"
 hideIdentical: "{count, plural, other {隱藏 # 個相同的項目}}"
 importDiffers: "差異：{fields} · 位於{destination}"
+importCannotUpdateCSV: 請使用 JSON 更新現有項目
 importCannotUpdateIncomplete: "無法更新：備份項目不完整"
 importCannotUpdateUnmatchable: "無法更新：其欄位或網站無法安全比對"
 importReadOnly: 現有項目為唯讀

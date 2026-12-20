@@ -568,6 +568,7 @@ importFailed: Échec de l’import
 backupFileTooLarge: "Le fichier dépasse {size, number, integer} MiB."
 backupPasswordRequired: Saisissez le mot de passe de sauvegarde.
 incorrectBackupPassword: Mot de passe de sauvegarde incorrect.
+notBitwardenCSV: Ce fichier n’est pas un export CSV Bitwarden valide.
 notBitwardenExport: Ce fichier n’est pas un export JSON Bitwarden.
 backupAccountRestricted: Cette sauvegarde est liée à son compte. Exportez-la à nouveau en fichier protégé par mot de passe.
 importResult: "Importé : {created, number, integer} créés, {updated, number, integer} mis à jour"
@@ -597,6 +598,7 @@ organizationCollections: "{organization} · {collections}"
 showIdentical: "{count, plural, one {Afficher # élément identique} other {Afficher # éléments identiques}}"
 hideIdentical: "{count, plural, one {Masquer # élément identique} other {Masquer # éléments identiques}}"
 importDiffers: "Différences : {fields} · dans {destination}"
+importCannotUpdateCSV: utilisez JSON pour mettre à jour les éléments existants
 importCannotUpdateIncomplete: "Impossible de mettre à jour : l’élément de sauvegarde est incomplet"
 importCannotUpdateUnmatchable: "Impossible de mettre à jour : ses champs ou sites web ne peuvent pas être associés de façon sûre"
 importReadOnly: l’élément existant est en lecture seule

@@ -568,6 +568,7 @@ importFailed: Ошибка импорта
 backupFileTooLarge: "Размер файла превышает {size, number, integer} MiB."
 backupPasswordRequired: Введите пароль резервной копии.
 incorrectBackupPassword: Неверный пароль резервной копии.
+notBitwardenCSV: Это не корректный файл экспорта Bitwarden в формате CSV.
 notBitwardenExport: Это не файл экспорта JSON Bitwarden.
 backupAccountRestricted: Копия привязана к аккаунту. Экспортируйте её заново с защитой паролем.
 importResult: "Импортировано: создано {created, number, integer}, обновлено {updated, number, integer}"
@@ -597,6 +598,7 @@ organizationCollections: "{organization} · {collections}"
 showIdentical: "{count, plural, one {Показать # совпадающий элемент} few {Показать # совпадающих элемента} many {Показать # совпадающих элементов} other {Показать # совпадающего элемента}}"
 hideIdentical: "{count, plural, one {Скрыть # совпадающий элемент} few {Скрыть # совпадающих элемента} many {Скрыть # совпадающих элементов} other {Скрыть # совпадающего элемента}}"
 importDiffers: "Отличия: {fields} · в {destination}"
+importCannotUpdateCSV: для обновления существующих элементов используйте JSON
 importCannotUpdateIncomplete: "нельзя обновить: элемент в копии неполный"
 importCannotUpdateUnmatchable: "нельзя обновить: поля или сайты не удаётся безопасно сопоставить"
 importReadOnly: существующий элемент только для чтения

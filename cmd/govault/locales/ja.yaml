@@ -568,6 +568,7 @@ importFailed: インポートに失敗しました
 backupFileTooLarge: "ファイルサイズが {size, number, integer} MiB を超えています。"
 backupPasswordRequired: バックアップパスワードを入力してください。
 incorrectBackupPassword: バックアップパスワードが正しくありません。
+notBitwardenCSV: 有効な Bitwarden CSV エクスポートファイルではありません。
 notBitwardenExport: Bitwarden JSON エクスポートファイルではありません。
 backupAccountRestricted: このバックアップは元のアカウントに制限されています。パスワード保護ファイルとして再エクスポートしてください。
 importResult: "インポート完了：新規 {created, number, integer} 件、更新 {updated, number, integer} 件"
@@ -597,6 +598,7 @@ organizationCollections: "{organization} · {collections}"
 showIdentical: "{count, plural, other {同一のアイテム # 件を表示}}"
 hideIdentical: "{count, plural, other {同一のアイテム # 件を非表示}}"
 importDiffers: "相違：{fields} · {destination}内"
+importCannotUpdateCSV: 既存のアイテムを更新するには JSON を使用してください
 importCannotUpdateIncomplete: "更新不可：バックアップアイテムが不完全です"
 importCannotUpdateUnmatchable: "更新不可：フィールドまたはウェブサイトを安全に照合できません"
 importReadOnly: 既存のアイテムは読み取り専用です

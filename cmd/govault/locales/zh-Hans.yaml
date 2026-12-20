@@ -568,6 +568,7 @@ importFailed: 导入失败
 backupFileTooLarge: "文件大小超过 {size, number, integer} MiB。"
 backupPasswordRequired: 请输入备份密码。
 incorrectBackupPassword: 备份密码不正确。
+notBitwardenCSV: 这不是有效的 Bitwarden CSV 导出文件。
 notBitwardenExport: 这不是 Bitwarden JSON 导出文件。
 backupAccountRestricted: 此备份已绑定到原账户。请将其重新导出为受密码保护的文件。
 importResult: "导入完成：新建 {created, number, integer} 个，更新 {updated, number, integer} 个"
@@ -597,6 +598,7 @@ organizationCollections: "{organization} · {collections}"
 showIdentical: "{count, plural, other {显示 # 个相同的项目}}"
 hideIdentical: "{count, plural, other {隐藏 # 个相同的项目}}"
 importDiffers: "差异：{fields} · 位于{destination}"
+importCannotUpdateCSV: 请使用 JSON 更新现有项目
 importCannotUpdateIncomplete: "无法更新：备份项目不完整"
 importCannotUpdateUnmatchable: "无法更新：其字段或网站无法安全匹配"
 importReadOnly: 现有项目为只读

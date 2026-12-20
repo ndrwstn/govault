@@ -297,6 +297,8 @@ func errorText(cx *core.Scope, err error) string {
 		return locales.ErrorWrongBackupPassword(cx)
 	case errors.Is(err, export.ErrBackupTooLarge):
 		return locales.ErrorBackupTooLarge(cx)
+	case errors.Is(err, export.ErrNotBitwardenCSV):
+		return locales.NotBitwardenCSV(cx)
 	case errors.Is(err, export.ErrNotBitwardenExport):
 		return locales.NotBitwardenExport(cx)
 	case errors.Is(err, export.ErrAccountRestricted):

@@ -23,6 +23,7 @@ type Vault struct {
 	Encrypted bool     `json:"encrypted"`
 	Folders   []Folder `json:"folders"`
 	Items     []Item   `json:"items"`
+	fromCSV   bool
 }
 
 type Folder struct {

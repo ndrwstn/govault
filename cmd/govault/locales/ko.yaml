@@ -568,6 +568,7 @@ importFailed: 가져오기 실패
 backupFileTooLarge: "파일 크기가 {size, number, integer} MiB를 초과합니다."
 backupPasswordRequired: 백업 비밀번호를 입력하세요.
 incorrectBackupPassword: 백업 비밀번호가 올바르지 않습니다.
+notBitwardenCSV: 올바른 Bitwarden CSV 내보내기 파일이 아닙니다.
 notBitwardenExport: Bitwarden JSON 내보내기 파일이 아닙니다.
 backupAccountRestricted: 이 백업은 원래 계정에 잠겨 있습니다. 비밀번호로 보호된 파일로 다시 내보내세요.
 importResult: "가져오기 완료: {created, number, integer}개 생성, {updated, number, integer}개 업데이트"
@@ -597,6 +598,7 @@ organizationCollections: "{organization} · {collections}"
 showIdentical: "{count, plural, other {동일한 항목 #개 표시}}"
 hideIdentical: "{count, plural, other {동일한 항목 #개 숨기기}}"
 importDiffers: "차이점: {fields} · 위치: {destination}"
+importCannotUpdateCSV: 기존 항목을 업데이트하려면 JSON을 사용하세요
 importCannotUpdateIncomplete: "업데이트 불가: 백업 항목이 불완전함"
 importCannotUpdateUnmatchable: "업데이트 불가: 필드나 웹사이트를 안전하게 일치시킬 수 없음"
 importReadOnly: 기존 항목이 읽기 전용임

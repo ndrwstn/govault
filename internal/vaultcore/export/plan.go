@@ -154,6 +154,7 @@ func (e *Entry) SetAction(a Action) bool {
 
 type Plan struct {
 	Entries []Entry
+	FromCSV bool
 }
 
 type Counts struct {
@@ -267,7 +268,7 @@ func BuildPlan(backup *Vault, current []*state.Cipher, folders []state.Folder) *
 		}
 	}
 
-	p := &Plan{}
+	p := &Plan{FromCSV: backup.fromCSV}
 	for i, it := range items {
 		e := Entry{Item: it, FolderName: backupFolders[val(it.FolderID)]}
 		match := matches[i]
@@ -285,7 +286,8 @@ func BuildPlan(backup *Vault, current []*state.Cipher, folders []state.Folder) *
 			e.Match = match
 			e.MatchRevision = match.RevisionDate
 			e.Diff = diff(it, e.FolderName, match, currentFolders[val(match.FolderID)])
-			e.CanUpdate = !match.ReadOnly && !match.HidePassword
+			// CSV loses field types and URI match modes, so it can only create copies.
+			e.CanUpdate = !p.FromCSV && !match.ReadOnly && !match.HidePassword
 			switch probe := *match; {
 			case !e.CanUpdate:
 			case !it.complete():

@@ -889,6 +889,7 @@ importFailed: Import failed
 backupFileTooLarge: "The file is larger than {size, number, integer} MiB."
 backupPasswordRequired: Enter the backup password.
 incorrectBackupPassword: Incorrect backup password.
+notBitwardenCSV: This is not a valid Bitwarden CSV export.
 notBitwardenExport: This is not a Bitwarden JSON export.
 backupAccountRestricted: This backup is locked to its account. Export it again as a password-protected file.
 importResult: "Imported: {created, number, integer} created, {updated, number, integer} updated"
@@ -942,6 +943,7 @@ hideIdentical: "{count, plural, one {Hide # identical item} other {Hide # identi
 importDiffers:
   message: "Differs: {fields} · in {destination}"
   description: fields lists the parts of the item that differ, separated by commas; destination is where the vault item lives.
+importCannotUpdateCSV: use JSON to update existing items
 importCannotUpdateIncomplete: "cannot update: the backup item is incomplete"
 importCannotUpdateUnmatchable: "cannot update: its fields or websites cannot be matched safely"
 importReadOnly: existing item is read-only
