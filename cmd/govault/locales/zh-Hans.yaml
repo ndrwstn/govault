@@ -27,6 +27,44 @@ typeSecureNote: 安全笔记
 typeCard: 支付卡
 typeIdentity: 身份
 typeSSHKey: SSH 密钥
+typeBankAccount: 银行账户
+typeDriversLicense: 驾驶证
+typePassport: 护照
+typeBankAccounts: 银行账户
+typeDriversLicenses: 驾驶证
+typePassports: 护照
+bankName: 银行名称
+nameOnAccount: 账户持有人
+accountType: 账户类型
+accountNumber: 账号
+routingNumber: 银行路由号码
+branchNumber: 分行号码
+pin: PIN 码
+swiftCode: SWIFT 代码
+iban: 国际银行账号 (IBAN)
+bankContactPhone: 银行电话
+givenName: 名
+middleName: 中间名
+surname: 姓
+dateOfBirth: 出生日期
+issuingCountry: 签发国家
+issuingState: 签发州或省
+issueDate: 签发日期
+expirationDate: 到期日期
+issuingAuthority: 签发机关
+licenseClass: 准驾车型
+sex: 性别
+birthPlace: 出生地
+nationality: 国籍
+passportType: 护照类型
+nationalIdentificationNumber: 身份证号码
+bankTypeChecking: 支票账户
+bankTypeSavings: 储蓄账户
+bankTypeCertificateOfDeposit: 定期存单
+bankTypeLineOfCredit: 信用额度
+bankTypeInvestmentBrokerage: 投资／经纪账户
+bankTypeMoneyMarket: 货币市场账户
+bankTypeOther: 其他
 typeItem: 项目
 typeLogins: 登录
 typeCards: 支付卡
@@ -408,8 +446,8 @@ vaultSynced: 密码库已同步
 
 # Editor
 
-newItemOfType: "{kind, select, login {新建登录} secureNote {新建安全笔记} card {新建支付卡} identity {新建身份} sshKey {新建 SSH 密钥} other {新建项目}}"
-editItemOfType: "{kind, select, login {编辑登录} secureNote {编辑安全笔记} card {编辑支付卡} identity {编辑身份} sshKey {编辑 SSH 密钥} other {编辑项目}}"
+newItemOfType: "{kind, select, login {新建登录} secureNote {新建安全笔记} card {新建支付卡} identity {新建身份} sshKey {新建 SSH 密钥} bankAccount {新建银行账户} driversLicense {新建驾驶证} passport {新建护照} other {新建项目}}"
+editItemOfType: "{kind, select, login {编辑登录} secureNote {编辑安全笔记} card {编辑支付卡} identity {编辑身份} sshKey {编辑 SSH 密钥} bankAccount {编辑银行账户} driversLicense {编辑驾驶证} passport {编辑护照} other {编辑项目}}"
 unsavedChanges: 有未保存的更改
 noChanges: 无更改
 itemSection: 项目

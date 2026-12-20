@@ -29,7 +29,7 @@ func EditorPaneView(cx *core.Scope, m *AppModel) core.Node {
 		Class:  "flex-1 bg-gv-canvas",
 		Children: []core.Node{
 			core.View{
-				Class: "flex-row items-center gap-3 px-7 h-[60px] border-b border-gv-line",
+				Class: "flex-row items-center gap-3 px-7 py-2 min-h-[60px] border-b border-gv-line",
 				Children: []core.Node{
 					core.Dynamic(func(cx *core.Scope) core.Node {
 						name := ""
@@ -107,6 +107,9 @@ func EditorPaneView(cx *core.Scope, m *AppModel) core.Node {
 											{Value: api.CipherTypeCard, Label: locales.TypeCard(cx)},
 											{Value: api.CipherTypeIdentity, Label: locales.TypeIdentity(cx)},
 											{Value: api.CipherTypeSSHKey, Label: locales.TypeSSHKey(cx)},
+											{Value: api.CipherTypeBankAccount, Label: locales.TypeBankAccount(cx)},
+											{Value: api.CipherTypeDriversLicense, Label: locales.TypeDriversLicense(cx)},
+											{Value: api.CipherTypePassport, Label: locales.TypePassport(cx)},
 										},
 										Value:    draftType.Get,
 										OnChange: func(t api.CipherType) { m.MutateDraft(func(d *EditDraft) { d.Type = t }) },
@@ -148,6 +151,8 @@ func EditorPaneView(cx *core.Scope, m *AppModel) core.Node {
 									return editorIdentityFields(m)
 								case api.CipherTypeSSHKey:
 									return editorSSHKeyFields(m)
+								case api.CipherTypeBankAccount, api.CipherTypeDriversLicense, api.CipherTypePassport:
+									return editorRecordFields(cx, m)
 								default:
 									return nil
 								}
@@ -461,6 +466,81 @@ func editorIdentityFields(m *AppModel) core.Node {
 			)),
 		},
 	}
+}
+
+func bankTypeOptions(cx *core.Scope, current string) []ui.Option[string] {
+	opts := []ui.Option[string]{
+		{Value: "", Label: "—"},
+		{Value: "checking", Label: locales.BankTypeChecking(cx)},
+		{Value: "savings", Label: locales.BankTypeSavings(cx)},
+		{Value: "certificateOfDeposit", Label: locales.BankTypeCertificateOfDeposit(cx)},
+		{Value: "lineOfCredit", Label: locales.BankTypeLineOfCredit(cx)},
+		{Value: "investmentBrokerage", Label: locales.BankTypeInvestmentBrokerage(cx)},
+		{Value: "moneyMarket", Label: locales.BankTypeMoneyMarket(cx)},
+		{Value: "other", Label: locales.BankTypeOther(cx)},
+	}
+	for _, o := range opts {
+		if o.Value == current {
+			return opts
+		}
+	}
+	return append(opts, ui.Option[string]{Value: current, Label: current})
+}
+
+func (d *EditDraft) recordFields() []api.FieldRef[string] {
+	switch d.Type {
+	case api.CipherTypeBankAccount:
+		return d.BankAccount.Fields()
+	case api.CipherTypeDriversLicense:
+		return d.DriversLicense.Fields()
+	case api.CipherTypePassport:
+		return d.PassportDoc.Fields()
+	}
+	return nil
+}
+
+func editorRecordFields(cx *core.Scope, m *AppModel) core.Node {
+	draft := m.EditDraft.GetUntracked()
+	kind := draft.Type
+	var rows []core.Node
+	for i, f := range draft.recordFields() {
+		label := recordFieldLabel(cx, f.Name)
+		id := "editor-" + f.Name
+		get := func() string {
+			if d := m.EditDraft.Get(); d != nil && d.Type == kind {
+				return *d.recordFields()[i].Value
+			}
+			return ""
+		}
+		set := func(v string) {
+			m.MutateDraft(func(d *EditDraft) {
+				if d.Type == kind {
+					*d.recordFields()[i].Value = v
+				}
+			})
+		}
+		in := base.Input{Disabled: m.EditBusy.Get, TestID: id, Label: label, NoAutoCorrect: true, Value: get, OnChange: set}
+		var control core.Node
+		switch {
+		case f.Name == "accountType":
+			control = ui.Select[string]{
+				TestID: id, Label: label, Style: core.Style{Width: core.Pct(100)},
+				Options: bankTypeOptions(cx, *f.Value),
+				Value:   get, OnChange: set, Disabled: m.EditBusy.Get,
+			}
+		case f.Secret:
+			show := core.NewSignal(cx, false)
+			cx.Cleanup(func() { show.Set(false) })
+			control = passwordField(cx, in, editorFieldHeight, show, id+"-reveal")
+		default:
+			control = sizedInput(in, editorFieldHeight)
+		}
+		rows = append(rows, core.View{
+			Class:    "gap-1 px-4 py-2",
+			Children: []core.Node{core.Text{Class: "text-[12.5px] text-gv-fg2", Content: label}, control},
+		})
+	}
+	return section(CipherTypeLabel(cx, kind), card(rows...))
 }
 
 func editorSSHKeyFields(m *AppModel) core.Node {

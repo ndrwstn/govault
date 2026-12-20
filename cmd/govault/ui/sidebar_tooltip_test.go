@@ -28,6 +28,9 @@ func TestSidebarRowsShowTheirLabelAsATooltip(t *testing.T) {
 		{"id:sidebar-health", "Vault Health"},
 		{"id:sidebar-archive", "Archive"},
 		{"id:sidebar-type-note", "Secure Notes"},
+		{"id:sidebar-type-bank-account", "Bank Accounts"},
+		{"id:sidebar-type-drivers-license", "Driver's Licenses"},
+		{"id:sidebar-type-passport", "Passports"},
 		{"id:sidebar-folder >> text:Quarterly", longFolder},
 	} {
 		row := app.Find(c.row)

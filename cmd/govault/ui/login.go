@@ -315,12 +315,16 @@ func authInput(in base.Input) core.Node { return sizedInput(in, authFieldHeight)
 // passwordField is a masked input with a reveal toggle and optional trailing controls inside its rim.
 func passwordField(cx *core.Scope, in base.Input, height core.Points, show *core.Signal[bool], toggleTestID string, trailing ...core.Node) core.Node {
 	inset := core.Points(34 + 28*len(trailing))
+	toggleLabel := locales.TogglePasswordVisibility(cx)
+	if in.Label != "" {
+		toggleLabel = locales.RevealField(cx, in.Label)
+	}
 	controls := []core.Node{
 		ui.Button{
 			TestID:   toggleTestID,
 			Variant:  ui.ButtonGhost,
 			Icon:     func() *core.SVG { return eyeIcon(show.Get()) },
-			Label:    locales.TogglePasswordVisibility(cx),
+			Label:    toggleLabel,
 			Side:     height - 8,
 			IconSize: 14,
 			Tint:     func() core.Color { return themeColor(cx, "gv-fg3") },

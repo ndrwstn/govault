@@ -159,7 +159,7 @@ On a free bitwarden.com account, GoVault shows the verification codes of your lo
 
 **Your vault**
 
-- Logins (with live verification codes), cards, identities, secure notes and **SSH keys**, with an Ed25519 key generator and an optional read-only local `ssh-agent` (off by default). GoVault asks before signing with a vault key by default. Enable **Follow vault lock** in SSH Agent settings to sign while the vault is unlocked and unlock to approve a matching request after it locks. This mode keeps eligible public keys in memory while locked so SSH clients can offer them.
+- Logins (with live verification codes), cards, identities, secure notes, **bank accounts**, **driver’s licenses**, **passports** and **SSH keys**, with an Ed25519 key generator and an optional read-only local `ssh-agent` (off by default). GoVault asks before signing with a vault key by default. Enable **Follow vault lock** in SSH Agent settings to sign while the vault is unlocked and unlock to approve a matching request after it locks. This mode keeps eligible public keys in memory while locked so SSH clients can offer them.
 - **Attachments**: encrypted upload, download and delete. Downloads are written as private files.
 - **Password history** for logins.
 - **Passkeys**: each login shows its passkey (website and creation date) read-only, and you can remove it. GoVault keeps passkeys and every other field it does not display intact when you edit an item.
@@ -175,7 +175,7 @@ On a free bitwarden.com account, GoVault shows the verification codes of your lo
 
 - Set an optional global shortcut to show or hide GoVault (disabled by default).
 - Light, Dark or System appearance, resizable three-pane layout.
-- Search from the toolbar (⌘F), scoped to the selected category or folder with one click to search everything. It matches names, usernames, websites, notes, custom fields, card and identity details and SSH key fingerprints, never passwords or other secrets.
+- Search from the toolbar (⌘F), scoped to the selected category or folder with one click to search everything. It matches names, usernames, websites, notes, custom fields, card and identity details, SSH key fingerprints, bank names, account holders and document issuers. Bank identifiers, PINs and document numbers on these items are masked and excluded from search.
 - Sort the list by name or by modification date. A key icon marks the logins that have a passkey.
 - Back and Forward through views and items, including the mouse side buttons on macOS.
 - Optional menu bar icon, launch at login, keyboard shortcuts throughout.

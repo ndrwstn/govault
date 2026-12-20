@@ -27,6 +27,44 @@ typeSecureNote: Note sécurisée
 typeCard: Carte
 typeIdentity: Identité
 typeSSHKey: Clé SSH
+typeBankAccount: Compte bancaire
+typeDriversLicense: Permis de conduire
+typePassport: Passeport
+typeBankAccounts: Comptes bancaires
+typeDriversLicenses: Permis de conduire
+typePassports: Passeports
+bankName: Nom de la banque
+nameOnAccount: Titulaire du compte
+accountType: Type de compte
+accountNumber: Numéro de compte
+routingNumber: Numéro de routage
+branchNumber: Numéro d’agence
+pin: Code PIN
+swiftCode: Code SWIFT
+iban: IBAN
+bankContactPhone: Téléphone de la banque
+givenName: Prénom
+middleName: Deuxième prénom
+surname: Nom de famille
+dateOfBirth: Date de naissance
+issuingCountry: Pays de délivrance
+issuingState: État de délivrance
+issueDate: Date de délivrance
+expirationDate: Date d’expiration
+issuingAuthority: Autorité de délivrance
+licenseClass: Catégorie du permis
+sex: Sexe
+birthPlace: Lieu de naissance
+nationality: Nationalité
+passportType: Type de passeport
+nationalIdentificationNumber: Numéro national d’identité
+bankTypeChecking: Compte courant
+bankTypeSavings: Compte d’épargne
+bankTypeCertificateOfDeposit: Certificat de dépôt
+bankTypeLineOfCredit: Ligne de crédit
+bankTypeInvestmentBrokerage: Placement / courtage
+bankTypeMoneyMarket: Marché monétaire
+bankTypeOther: Autre
 typeItem: Élément
 typeLogins: Identifiants
 typeCards: Cartes
@@ -408,8 +446,8 @@ vaultSynced: Coffre synchronisé
 
 # Editor
 
-newItemOfType: "{kind, select, login {Nouvel identifiant} secureNote {Nouvelle note sécurisée} card {Nouvelle carte} identity {Nouvelle identité} sshKey {Nouvelle clé SSH} other {Nouvel élément}}"
-editItemOfType: "{kind, select, login {Modifier l’identifiant} secureNote {Modifier la note sécurisée} card {Modifier la carte} identity {Modifier l’identité} sshKey {Modifier la clé SSH} other {Modifier l’élément}}"
+newItemOfType: "{kind, select, login {Nouvel identifiant} secureNote {Nouvelle note sécurisée} card {Nouvelle carte} identity {Nouvelle identité} sshKey {Nouvelle clé SSH} bankAccount {Nouveau compte bancaire} driversLicense {Nouveau permis de conduire} passport {Nouveau passeport} other {Nouvel élément}}"
+editItemOfType: "{kind, select, login {Modifier l’identifiant} secureNote {Modifier la note sécurisée} card {Modifier la carte} identity {Modifier l’identité} sshKey {Modifier la clé SSH} bankAccount {Modifier le compte bancaire} driversLicense {Modifier le permis de conduire} passport {Modifier le passeport} other {Modifier l’élément}}"
 unsavedChanges: Modifications non enregistrées
 noChanges: Aucune modification
 itemSection: Élément

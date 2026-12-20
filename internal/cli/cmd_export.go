@@ -81,10 +81,13 @@ func (a *app) export(p *parsed) response {
 		case "csv":
 			data = exportCSV(v)
 		case "json":
-			data = a.prettyJSON(exportPlain(v))
+			data, err = a.exportPlain(v)
 		case "encrypted_json":
 			if hasPassword {
-				data, err = export.Protect(a.prettyJSON(exportPlain(v)), []byte(password), v.KDF)
+				data, err = a.exportPlain(v)
+				if err == nil {
+					data, err = export.Protect(data, []byte(password), v.KDF)
+				}
 			} else {
 				data, err = a.exportAccount(v)
 			}
@@ -147,7 +150,7 @@ func exported(v *profile.Vault) []*state.Cipher {
 	return out
 }
 
-func exportPlain(v *profile.Vault) obj {
+func (a *app) exportPlain(v *profile.Vault) ([]byte, error) {
 	fs := []any{}
 	for _, f := range folders(v) {
 		if f.ID != "" {
@@ -156,22 +159,40 @@ func exportPlain(v *profile.Vault) obj {
 	}
 	items := []any{}
 	for _, c := range exported(v) {
-		items = append(items, exportItemJSON(c, v.TypeData(c.ID)))
+		item, err := exportItemJSON(c)
+		if err != nil {
+			return nil, err
+		}
+		items = append(items, item)
 	}
-	return obj{}.set("encrypted", false).set("folders", fs).set("items", items)
+	return a.prettyJSON(obj{}.set("encrypted", false).set("folders", fs).set("items", items)), nil
 }
 
 // exportItemJSON is bw's CipherWithIdExport of an item: its CLI form
 // without object, attachments or hidden-password blanks, collectionIds
 // null and no password revision date.
-func exportItemJSON(c *state.Cipher, typeData map[string]any) obj {
+func exportItemJSON(c *state.Cipher) (obj, error) {
+	var record export.Item
+	if c.BankAccount != nil || c.DriversLicense != nil || c.Passport != nil {
+		var err error
+		record, err = export.FromCipher(c)
+		if err != nil {
+			return nil, err
+		}
+	}
 	cp := *c
 	cp.HidePassword = false
-	src := itemJSON(&cp, typeData)
+	src := itemJSON(&cp)
 	out := obj{}
 	for _, e := range src {
 		switch e.k {
 		case "object", "attachments":
+		case "bankAccount":
+			out = out.set(e.k, record.BankAccount)
+		case "driversLicense":
+			out = out.set(e.k, record.DriversLicense)
+		case "passport":
+			out = out.set(e.k, record.Passport)
 		case "collectionIds":
 			out = out.set("collectionIds", nil)
 		case "passwordHistory":
@@ -192,7 +213,7 @@ func exportItemJSON(c *state.Cipher, typeData map[string]any) obj {
 			out = append(out, e)
 		}
 	}
-	return out
+	return out, nil
 }
 
 // csvNeedsQuotes is Papa Parse's quoting rule.
@@ -306,7 +327,10 @@ var (
 func (a *app) exportZip(v *profile.Vault) ([]byte, error) {
 	var buf bytes.Buffer
 	zw := zip.NewWriter(&buf)
-	manifest := a.prettyJSON(exportPlain(v))
+	manifest, err := a.exportPlain(v)
+	if err != nil {
+		return nil, err
+	}
 	if len(manifest) > maxExportSize {
 		return nil, fmt.Errorf("The export's data.json is larger than %d MiB, which no GoVault or gv import reads.", maxExportSize>>20)
 	}
@@ -506,7 +530,11 @@ func openAccountExport(w *profile.Writer, data []byte) (*export.Vault, error) {
 		v.Folders = append(v.Folders, export.Folder{ID: fo.ID, Name: fo.Name})
 	}
 	for _, c := range ciphers {
-		v.Items = append(v.Items, export.FromCipher(c))
+		it, err := export.FromCipher(c)
+		if err != nil {
+			return nil, err
+		}
+		v.Items = append(v.Items, it)
 	}
 	return v, nil
 }

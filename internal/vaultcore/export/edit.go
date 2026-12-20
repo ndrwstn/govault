@@ -14,7 +14,10 @@ var ErrTypeChange = errors.New("export: an item's type cannot be changed")
 // NewCipher is a new item with the content of it, placed in its folder
 // and, for an organization item, its organization and collections.
 func NewCipher(it Item) (*state.Cipher, error) {
-	if !it.savable() {
+	if !it.validRecordBody() {
+		return nil, state.ErrInvalidCipherBody
+	}
+	if !IsSavableType(it.Type) {
 		return nil, ErrUnsupportedType
 	}
 	c := it.content()
@@ -46,14 +49,17 @@ func NewCipher(it Item) (*state.Cipher, error) {
 // fields the server stores that GoVault does not model, URI checksums and
 // passkeys.
 func Edit(cur *state.Cipher, it Item) error {
-	if !it.savable() {
+	if !it.validRecordBody() {
+		return state.ErrInvalidCipherBody
+	}
+	if !IsSavableType(it.Type) {
 		return ErrUnsupportedType
 	}
 	if it.Type != cur.Type {
 		return ErrTypeChange
 	}
 	if it.Fields == nil {
-		it.Fields = FromCipher(cur).Fields
+		it.Fields = fieldsFromCipher(cur)
 	}
 	if it.PasswordHistory != nil {
 		cur.PasswordHistory = make([]state.PasswordHistoryEntry, 0, len(it.PasswordHistory))
@@ -70,4 +76,6 @@ func Edit(cur *state.Cipher, it Item) error {
 }
 
 // IsSavableType reports whether GoVault can create and edit items of t.
-func IsSavableType(t api.CipherType) bool { return Item{Type: t}.savable() }
+func IsSavableType(t api.CipherType) bool {
+	return t >= api.CipherTypeLogin && t <= api.CipherTypePassport
+}

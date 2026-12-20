@@ -72,6 +72,8 @@ func subtitle(c *state.Cipher) string {
 			return ""
 		}
 		return strings.TrimSpace(c.Identity.FirstName + " " + c.Identity.LastName)
+	case api.CipherTypeBankAccount, api.CipherTypeDriversLicense, api.CipherTypePassport:
+		return c.RecordSubtitle()
 	case api.CipherTypeSSHKey:
 		if c.SSHKey != nil {
 			return c.SSHKey.KeyFingerprint

@@ -3,6 +3,7 @@ package api
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"maps"
 	"reflect"
 	"slices"
@@ -55,7 +56,7 @@ func (p Presence) Clone() Presence {
 }
 
 func unmarshalNested(data []byte, dst any, extra *map[string]json.RawMessage, shape *Shape) error {
-	if err := unmarshalWithExtra(data, dst, extra); err != nil {
+	if err := json.Unmarshal(data, dst); err != nil {
 		return err
 	}
 	var all map[string]json.RawMessage
@@ -71,7 +72,18 @@ func unmarshalNested(data []byte, dst any, extra *map[string]json.RawMessage, sh
 			continue
 		}
 		v, ok := all[name]
-		if ok && !emptyJSON(v) {
+		delete(all, name)
+		// Match encoding/json's case folding before deciding what is unknown.
+		for k, raw := range all {
+			if strings.EqualFold(k, name) {
+				if ok {
+					return fmt.Errorf("duplicate property %q", name)
+				}
+				v, ok = raw, true
+				delete(all, k)
+			}
+		}
+		if shape == nil || ok && !emptyJSON(v) {
 			continue
 		}
 		p := Presence{Absent: !ok}
@@ -86,6 +98,9 @@ func unmarshalNested(data []byte, dst any, extra *map[string]json.RawMessage, sh
 			}
 		}
 		out[name] = p
+	}
+	if len(all) > 0 {
+		*extra = all
 	}
 	if len(out) > 0 {
 		*shape = out

@@ -414,24 +414,32 @@ func newVaultTestEnv(t *testing.T) *vaultTestEnv {
 			_ = json.Unmarshal(body, &p)
 			env.mu.Lock()
 			env.lastBody = body
+			reject := env.oldServer && p.Type > api.CipherTypeSSHKey
 			env.mu.Unlock()
+			if reject {
+				http.Error(w, `{"message":"unsupported cipher type"}`, http.StatusBadRequest)
+				return
+			}
 			now := time.Now().UTC()
 			created := api.EncryptedCipher{
-				ID:           "c-created",
-				Type:         p.Type,
-				FolderID:     p.FolderID,
-				Favorite:     p.Favorite,
-				Key:          p.Key,
-				Name:         p.Name,
-				Notes:        p.Notes,
-				RevisionDate: &now,
-				Login:        p.Login,
-				SecureNote:   p.SecureNote,
-				SSHKey:       p.SSHKey,
-				Card:         p.Card,
-				Identity:     p.Identity,
-				Fields:       p.Fields,
-				Extra:        p.Extra,
+				ID:             "c-created",
+				Type:           p.Type,
+				FolderID:       p.FolderID,
+				Favorite:       p.Favorite,
+				Key:            p.Key,
+				Name:           p.Name,
+				Notes:          p.Notes,
+				RevisionDate:   &now,
+				Login:          p.Login,
+				SecureNote:     p.SecureNote,
+				SSHKey:         p.SSHKey,
+				BankAccount:    p.BankAccount,
+				DriversLicense: p.DriversLicense,
+				Passport:       p.Passport,
+				Card:           p.Card,
+				Identity:       p.Identity,
+				Fields:         p.Fields,
+				Extra:          p.Extra,
 			}
 			env.mu.Lock()
 			env.ciphers[created.ID] = created
@@ -471,6 +479,9 @@ func newVaultTestEnv(t *testing.T) *vaultTestEnv {
 			updated.Identity = p.Identity
 			updated.SecureNote = p.SecureNote
 			updated.SSHKey = p.SSHKey
+			updated.BankAccount = p.BankAccount
+			updated.DriversLicense = p.DriversLicense
+			updated.Passport = p.Passport
 			updated.Fields = p.Fields
 			updated.PasswordHistory = p.PasswordHistory
 			updated.Extra = p.Extra

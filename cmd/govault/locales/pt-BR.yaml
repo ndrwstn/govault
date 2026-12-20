@@ -27,6 +27,44 @@ typeSecureNote: Anotação segura
 typeCard: Cartão
 typeIdentity: Identidade
 typeSSHKey: Chave SSH
+typeBankAccount: Conta bancária
+typeDriversLicense: Carteira de motorista
+typePassport: Passaporte
+typeBankAccounts: Contas bancárias
+typeDriversLicenses: Carteiras de motorista
+typePassports: Passaportes
+bankName: Nome do banco
+nameOnAccount: Titular da conta
+accountType: Tipo de conta
+accountNumber: Número da conta
+routingNumber: Número de roteamento
+branchNumber: Número da agência
+pin: PIN
+swiftCode: Código SWIFT
+iban: IBAN
+bankContactPhone: Telefone do banco
+givenName: Nome
+middleName: Nome do meio
+surname: Sobrenome
+dateOfBirth: Data de nascimento
+issuingCountry: País emissor
+issuingState: Estado emissor
+issueDate: Data de emissão
+expirationDate: Data de validade
+issuingAuthority: Órgão emissor
+licenseClass: Categoria da habilitação
+sex: Sexo
+birthPlace: Local de nascimento
+nationality: Nacionalidade
+passportType: Tipo de passaporte
+nationalIdentificationNumber: Número de identificação nacional
+bankTypeChecking: Conta corrente
+bankTypeSavings: Poupança
+bankTypeCertificateOfDeposit: Certificado de depósito
+bankTypeLineOfCredit: Linha de crédito
+bankTypeInvestmentBrokerage: Investimento / corretagem
+bankTypeMoneyMarket: Mercado monetário
+bankTypeOther: Outro
 typeItem: Item
 typeLogins: Credenciais
 typeCards: Cartões
@@ -408,8 +446,8 @@ vaultSynced: Cofre sincronizado
 
 # Editor
 
-newItemOfType: "{kind, select, login {Nova credencial} secureNote {Nova anotação segura} card {Novo cartão} identity {Nova identidade} sshKey {Nova chave SSH} other {Novo item}}"
-editItemOfType: "{kind, select, login {Editar credencial} secureNote {Editar anotação segura} card {Editar cartão} identity {Editar identidade} sshKey {Editar chave SSH} other {Editar item}}"
+newItemOfType: "{kind, select, login {Nova credencial} secureNote {Nova anotação segura} card {Novo cartão} identity {Nova identidade} sshKey {Nova chave SSH} bankAccount {Nova conta bancária} driversLicense {Nova carteira de motorista} passport {Novo passaporte} other {Novo item}}"
+editItemOfType: "{kind, select, login {Editar credencial} secureNote {Editar anotação segura} card {Editar cartão} identity {Editar identidade} sshKey {Editar chave SSH} bankAccount {Editar conta bancária} driversLicense {Editar carteira de motorista} passport {Editar passaporte} other {Editar item}}"
 unsavedChanges: Alterações não salvas
 noChanges: Sem alterações
 itemSection: Item

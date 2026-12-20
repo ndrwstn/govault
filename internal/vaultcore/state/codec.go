@@ -64,6 +64,10 @@ func decryptCipher(enc *api.EncryptedCipher, userKey *crypto.SymmetricKey) (*Cip
 		SealedKeyID:      sealedKeyID(activeKey),
 	}
 
+	if err := decryptRecord(c, enc, activeKey); err != nil {
+		c.ReadOnly = true
+		return c, err
+	}
 	if enc.Login != nil {
 		login, err := decryptLogin(enc.Login, activeKey)
 		if err != nil {
@@ -176,6 +180,15 @@ func collectProven(c *Cipher, key *crypto.SymmetricKey) map[string]bool {
 	if c.SSHKey != nil {
 		extras = append(extras, c.SSHKey.Extra)
 	}
+	if c.BankAccount != nil {
+		extras = append(extras, c.BankAccount.Extra)
+	}
+	if c.DriversLicense != nil {
+		extras = append(extras, c.DriversLicense.Extra)
+	}
+	if c.Passport != nil {
+		extras = append(extras, c.Passport.Extra)
+	}
 	for _, f := range c.Fields {
 		extras = append(extras, f.Extra)
 	}
@@ -191,6 +204,9 @@ func collectProven(c *Cipher, key *crypto.SymmetricKey) map[string]bool {
 }
 
 func encryptCipherPayload(c *Cipher, userKey *crypto.SymmetricKey) (*api.CipherPayload, error) {
+	if !c.ValidRecordBody() {
+		return nil, ErrInvalidCipherBody
+	}
 	activeKey := userKey
 	if c.Key != nil && *c.Key != "" {
 		rawKey, err := decryptBytesFromString(*c.Key, userKey)
@@ -264,6 +280,9 @@ func encryptCipherPayload(c *Cipher, userKey *crypto.SymmetricKey) (*api.CipherP
 			return nil, err
 		}
 		p.SSHKey = key
+	}
+	if err := encryptRecord(c, p, activeKey, sl); err != nil {
+		return nil, err
 	}
 	if len(c.Fields) > 0 {
 		p.Fields = make([]api.EncryptedField, len(c.Fields))
@@ -706,6 +725,21 @@ func cloneCipher(c *Cipher) *Cipher {
 		k.Shape = cloneShape(c.SSHKey.Shape)
 		cp.SSHKey = &k
 	}
+	if c.BankAccount != nil {
+		b := *c.BankAccount
+		b.Extra, b.Shape = cloneExtra(b.Extra), cloneShape(b.Shape)
+		cp.BankAccount = &b
+	}
+	if c.DriversLicense != nil {
+		b := *c.DriversLicense
+		b.Extra, b.Shape = cloneExtra(b.Extra), cloneShape(b.Shape)
+		cp.DriversLicense = &b
+	}
+	if c.Passport != nil {
+		b := *c.Passport
+		b.Extra, b.Shape = cloneExtra(b.Extra), cloneShape(b.Shape)
+		cp.Passport = &b
+	}
 	cp.Fields = nil
 	for _, f := range c.Fields {
 		f.LinkedID = cloneIntPtr(f.LinkedID)
@@ -759,6 +793,8 @@ func summarizeCipher(c *Cipher) CipherSummary {
 				subtitle = c.Identity.Email
 			}
 		}
+	case api.CipherTypeBankAccount, api.CipherTypeDriversLicense, api.CipherTypePassport:
+		subtitle = c.RecordSubtitle()
 	case api.CipherTypeSSHKey:
 		if c.SSHKey != nil {
 			subtitle = c.SSHKey.KeyFingerprint

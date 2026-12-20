@@ -29,6 +29,11 @@ func sealedKeyID(key *crypto.SymmetricKey) string {
 // silently dropping or corrupting it.
 var ErrSealedField = errors.New("state: this item holds encrypted data GoVault cannot copy to a new key")
 
+// PortableExtra copies metadata for a backup that may be restored under a different key.
+func (c *Cipher) PortableExtra(extra map[string]json.RawMessage) (map[string]json.RawMessage, error) {
+	return keepSealed(extra, false, c.ProvenSealed)
+}
+
 // keepSealed returns the unknown fields to send back with a save.
 //
 // Under the key they were sealed with they are kept byte for byte. Under

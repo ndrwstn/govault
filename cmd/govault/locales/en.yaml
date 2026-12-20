@@ -42,6 +42,44 @@ typeSecureNote: Secure Note
 typeCard: Card
 typeIdentity: Identity
 typeSSHKey: SSH Key
+typeBankAccount: Bank Account
+typeDriversLicense: Driver's License
+typePassport: Passport
+typeBankAccounts: Bank Accounts
+typeDriversLicenses: Driver's Licenses
+typePassports: Passports
+bankName: Bank Name
+nameOnAccount: Name on Account
+accountType: Account Type
+accountNumber: Account Number
+routingNumber: Routing Number
+branchNumber: Branch Number
+pin: PIN
+swiftCode: SWIFT Code
+iban: IBAN
+bankContactPhone: Bank Phone
+givenName: Given Name
+middleName: Middle Name
+surname: Surname
+dateOfBirth: Date of Birth
+issuingCountry: Issuing Country
+issuingState: Issuing State
+issueDate: Issue Date
+expirationDate: Expiration Date
+issuingAuthority: Issuing Authority
+licenseClass: License Class
+sex: Sex
+birthPlace: Place of Birth
+nationality: Nationality
+passportType: Passport Type
+nationalIdentificationNumber: National ID Number
+bankTypeChecking: Checking
+bankTypeSavings: Savings
+bankTypeCertificateOfDeposit: Certificate of Deposit
+bankTypeLineOfCredit: Line of Credit
+bankTypeInvestmentBrokerage: Investment / Brokerage
+bankTypeMoneyMarket: Money Market
+bankTypeOther: Other
 typeItem:
   message: Item
   description: A vault item of a type GoVault does not know.
@@ -620,10 +658,10 @@ vaultSynced: Vault synced
 # Editor
 
 newItemOfType:
-  message: "{kind, select, login {New Login} secureNote {New Secure Note} card {New Card} identity {New Identity} sshKey {New SSH Key} other {New Item}}"
+  message: "{kind, select, login {New Login} secureNote {New Secure Note} card {New Card} identity {New Identity} sshKey {New SSH Key} bankAccount {New Bank Account} driversLicense {New Driver’s License} passport {New Passport} other {New Item}}"
   description: The editor's title for a new item, by its type.
 editItemOfType:
-  message: "{kind, select, login {Edit Login} secureNote {Edit Secure Note} card {Edit Card} identity {Edit Identity} sshKey {Edit SSH Key} other {Edit Item}}"
+  message: "{kind, select, login {Edit Login} secureNote {Edit Secure Note} card {Edit Card} identity {Edit Identity} sshKey {Edit SSH Key} bankAccount {Edit Bank Account} driversLicense {Edit Driver’s License} passport {Edit Passport} other {Edit Item}}"
   description: The editor's title for an existing item, by its type.
 unsavedChanges: Unsaved changes
 noChanges: No changes

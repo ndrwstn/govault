@@ -83,6 +83,49 @@ func TestItemFlagHidesInAVisibleCollection(t *testing.T) {
 }
 
 // Hidden items do not print private key material, and an edit keeps it.
+func TestHiddenOrganizationRecords(t *testing.T) {
+	for i, tc := range []struct {
+		body    string
+		secrets []string
+	}{
+		{"bankAccount", []string{"accountNumber", "routingNumber", "branchNumber", "pin", "swiftCode", "iban"}},
+		{"driversLicense", []string{"licenseNumber"}},
+		{"passport", []string{"passportNumber", "nationalIdentificationNumber"}},
+	} {
+		t.Run(tc.body, func(t *testing.T) {
+			g := newGV(t)
+			g.srv.Configure(func(c *fakeserver.Config) { c.EngHidesPasswords = true })
+			g.srv.Mutate(fakeserver.ItemOrgShared, func(it map[string]any, org, _ func(string) any) {
+				it["type"], it["login"] = 6+i, nil
+				data := map[string]any{}
+				for _, k := range tc.secrets {
+					data[k] = org("sensitive-" + k)
+				}
+				it[tc.body] = data
+			})
+			g.login()
+			item := g.mustRun("get", "item", fakeserver.ItemOrgShared)
+			edited := strings.Replace(item, `"`+tc.secrets[0]+`":null`, `"`+tc.secrets[0]+`":"overwrite"`, 1)
+			for _, out := range []string{item, g.mustRun("list", "items"), g.mustRun("edit", "item", fakeserver.ItemOrgShared, b64(edited))} {
+				if strings.Contains(out, "sensitive-") || strings.Contains(out, "overwrite") {
+					t.Fatal("hidden record leaked")
+				}
+			}
+			g.srv.Configure(func(c *fakeserver.Config) { c.EngHidesPasswords = false })
+			g.mustRun("sync", "-f")
+			full := g.mustRun("get", "item", fakeserver.ItemOrgShared)
+			for _, k := range tc.secrets {
+				if !strings.Contains(full, "sensitive-"+k) {
+					t.Fatalf("lost %s", k)
+				}
+			}
+			if strings.Contains(g.mustRun("list", "items", "--search", "sensitive-"), fakeserver.ItemOrgShared) {
+				t.Fatal("search matched a secret")
+			}
+		})
+	}
+}
+
 func TestHiddenItemsRedactPrivateKeys(t *testing.T) {
 	g := newGV(t)
 	const private = "-----BEGIN OPENSSH PRIVATE KEY-----\nORG\n-----END OPENSSH PRIVATE KEY-----\n"

@@ -125,6 +125,12 @@ func typePluralLabel(cx *core.Scope, t api.CipherType) string {
 		return locales.TypeSecureNotes(cx)
 	case api.CipherTypeSSHKey:
 		return locales.TypeSSHKeys(cx)
+	case api.CipherTypeBankAccount:
+		return locales.TypeBankAccounts(cx)
+	case api.CipherTypeDriversLicense:
+		return locales.TypeDriversLicenses(cx)
+	case api.CipherTypePassport:
+		return locales.TypePassports(cx)
 	}
 	return locales.AllItems(cx)
 }
@@ -329,6 +335,9 @@ func sidebarView(cx *core.Scope, m *AppModel) core.Node {
 					sidebarRow(m, typeEntry("sidebar-type-identity", typePluralLabel(cx, api.CipherTypeIdentity), api.CipherTypeIdentity, lucide.IdCard, 0xa25ddc, func(c VaultCounts) int { return c.Identity })),
 					sidebarRow(m, typeEntry("sidebar-type-note", typePluralLabel(cx, api.CipherTypeSecureNote), api.CipherTypeSecureNote, lucide.StickyNote, 0xf08a0a, func(c VaultCounts) int { return c.SecureNote })),
 					sidebarRow(m, typeEntry("sidebar-type-ssh", typePluralLabel(cx, api.CipherTypeSSHKey), api.CipherTypeSSHKey, lucide.KeyRound, 0x6b7a90, func(c VaultCounts) int { return c.SSHKey })),
+					sidebarRow(m, typeEntry("sidebar-type-bank-account", typePluralLabel(cx, api.CipherTypeBankAccount), api.CipherTypeBankAccount, lucide.Landmark, 0x0b9688, func(c VaultCounts) int { return c.BankAccount })),
+					sidebarRow(m, typeEntry("sidebar-type-drivers-license", typePluralLabel(cx, api.CipherTypeDriversLicense), api.CipherTypeDriversLicense, lucide.CarFront, 0x3576cf, func(c VaultCounts) int { return c.DriversLicense })),
+					sidebarRow(m, typeEntry("sidebar-type-passport", typePluralLabel(cx, api.CipherTypePassport), api.CipherTypePassport, lucide.BookUser, 0x8860c5, func(c VaultCounts) int { return c.Passport })),
 					foldersHeader(m, ui.Button{
 						TestID:   "sidebar-add-folder",
 						Icon:     lucide.Plus,
@@ -1401,6 +1410,7 @@ type fieldOpts struct {
 	warning string
 	value   func() string
 	spans   func() []core.Span
+	secret  bool
 	actions []core.Node
 }
 
@@ -1418,6 +1428,9 @@ func fieldRow(label string, o fieldOpts) core.Node {
 		Selectable:  core.SelectableOn,
 		ContentFunc: o.value,
 		SpansFunc:   o.spans,
+	}
+	if o.secret {
+		value.Selectable = core.SelectableOff
 	}
 	fields := []core.Node{
 		core.Text{Class: "text-[11.5px] font-medium text-gv-fg2", Content: label},
@@ -1449,8 +1462,10 @@ func secretRow(cx *core.Scope, m *AppModel, c *state.Cipher, label, value, testI
 func namedSecretRow(cx *core.Scope, m *AppModel, c *state.Cipher, label, name, value, testID string, revealAction RepromptAction, mono bool, reveal *core.Signal[bool], copySecret func()) core.Node {
 	if reveal == nil {
 		reveal = core.NewSignal(cx, false)
+		cx.Cleanup(func() { reveal.Set(false) })
 	}
 	return fieldRow(label, fieldOpts{
+		secret: true,
 		testID: testID,
 		mono:   true,
 		spans: func() []core.Span {
@@ -1588,6 +1603,44 @@ func detailContent(cx *core.Scope, m *AppModel, c *state.Cipher) core.Node {
 		}
 	}
 
+	if fields := c.RecordFields(); len(fields) > 0 {
+		hidden := m.PasswordHidden(c)
+		var rows []core.Node
+		for _, f := range fields {
+			label := recordFieldLabel(cx, f.Name)
+			id := "detail-" + f.Name
+			if f.Secret && hidden {
+				rows = append(rows, fieldRow(label, fieldOpts{testID: id, value: staticValue(locales.HiddenByOrganization(cx))}))
+				continue
+			}
+			value := *f.Value
+			if value == "" {
+				continue
+			}
+			if f.Secret {
+				rows = append(rows, secretRow(cx, m, c, label, value, id, RepromptRevealField, false, nil, func() {
+					m.GateReprompt(cx, c, RepromptCopyField, func() { m.CopySecretValue(locales.Copied(cx, label), value) })
+				}))
+				continue
+			}
+			if f.Name == "accountType" {
+				for _, o := range bankTypeOptions(cx, value) {
+					if o.Value == value {
+						value = o.Label
+						break
+					}
+				}
+			}
+			rows = append(rows, fieldRow(label, fieldOpts{
+				testID:  id,
+				value:   staticValue(value),
+				actions: []core.Node{actionIcon(cx, id+"-copy", locales.CopyField(cx, label), lucide.Copy, copyPlain(locales.Copied(cx, label), value))},
+			}))
+		}
+		if len(rows) > 0 {
+			blocks = append(blocks, section(CipherTypeLabel(cx, c.Type), card(rows...)))
+		}
+	}
 	if k := c.SSHKey; k != nil {
 		blocks = append(blocks, sshKeySection(cx, m, c, k))
 	}
@@ -1980,24 +2033,26 @@ func detailHeader(cx *core.Scope, m *AppModel, c *state.Cipher, isTrash bool, of
 	}
 
 	return core.View{
-		Class: "flex-row items-center gap-4 pb-1",
+		Class: "flex-row flex-wrap items-center justify-end gap-3 pb-1",
 		Children: []core.Node{
-			core.Dynamic(func(cx *core.Scope) core.Node {
-				return siteEmblem(m, cipherURIs(c), c.Name, c.Type, cipherBrand(c), 56)
-			}),
-			core.View{
-				Class: "flex-1 gap-1.5 overflow-hidden",
-				Children: []core.Node{
-					core.Text{
-						TestID:   "detail-title",
-						MaxLines: 1,
-						Class:    "text-[21px] font-semibold text-gv-fg",
-						Content:  c.Name,
+			core.View{Class: "flex-1 min-w-[240px] flex-row items-center gap-4", Children: []core.Node{
+				core.Dynamic(func(cx *core.Scope) core.Node {
+					return siteEmblem(m, cipherURIs(c), c.Name, c.Type, cipherBrand(c), 56)
+				}),
+				core.View{
+					Class: "flex-1 gap-1.5 overflow-hidden",
+					Children: []core.Node{
+						core.Text{
+							TestID:   "detail-title",
+							MaxLines: 2,
+							Class:    "text-[21px] font-semibold text-gv-fg",
+							Content:  c.Name,
+						},
+						core.View{Class: "flex-row items-center gap-1.5 flex-wrap", Children: pills},
 					},
-					core.View{Class: "flex-row items-center gap-1.5 flex-wrap", Children: pills},
 				},
-			},
-			core.View{Class: "flex-row items-center gap-2", Children: actions},
+			}},
+			core.View{Class: "flex-row flex-wrap items-center justify-end gap-2", Children: actions},
 		},
 	}
 }

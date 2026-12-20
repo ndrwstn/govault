@@ -32,26 +32,29 @@ type Folder struct {
 }
 
 type Item struct {
-	PasswordHistory []PasswordHistory `json:"passwordHistory"`
-	RevisionDate    *time.Time        `json:"revisionDate"`
-	CreationDate    *time.Time        `json:"creationDate"`
-	DeletedDate     *time.Time        `json:"deletedDate"`
-	ArchivedDate    *time.Time        `json:"archivedDate,omitempty"`
-	ID              string            `json:"id"`
-	OrganizationID  *string           `json:"organizationId"`
-	FolderID        *string           `json:"folderId"`
-	Type            api.CipherType    `json:"type"`
-	Reprompt        int               `json:"reprompt"`
-	Name            string            `json:"name"`
-	Notes           *string           `json:"notes"`
-	Favorite        bool              `json:"favorite"`
-	Fields          []Field           `json:"fields,omitempty"`
-	Login           *Login            `json:"login,omitempty"`
-	SecureNote      *SecureNote       `json:"secureNote,omitempty"`
-	Card            *Card             `json:"card,omitempty"`
-	Identity        *Identity         `json:"identity,omitempty"`
-	SSHKey          *SSHKey           `json:"sshKey,omitempty"`
-	CollectionIDs   []string          `json:"collectionIds,omitempty"`
+	PasswordHistory []PasswordHistory     `json:"passwordHistory"`
+	RevisionDate    *time.Time            `json:"revisionDate"`
+	CreationDate    *time.Time            `json:"creationDate"`
+	DeletedDate     *time.Time            `json:"deletedDate"`
+	ArchivedDate    *time.Time            `json:"archivedDate,omitempty"`
+	ID              string                `json:"id"`
+	OrganizationID  *string               `json:"organizationId"`
+	FolderID        *string               `json:"folderId"`
+	Type            api.CipherType        `json:"type"`
+	Reprompt        int                   `json:"reprompt"`
+	Name            string                `json:"name"`
+	Notes           *string               `json:"notes"`
+	Favorite        bool                  `json:"favorite"`
+	Fields          []Field               `json:"fields,omitempty"`
+	Login           *Login                `json:"login,omitempty"`
+	SecureNote      *SecureNote           `json:"secureNote,omitempty"`
+	Card            *Card                 `json:"card,omitempty"`
+	Identity        *Identity             `json:"identity,omitempty"`
+	SSHKey          *SSHKey               `json:"sshKey,omitempty"`
+	BankAccount     *state.BankAccount    `json:"bankAccount,omitempty"`
+	DriversLicense  *state.DriversLicense `json:"driversLicense,omitempty"`
+	Passport        *state.Passport       `json:"passport,omitempty"`
+	CollectionIDs   []string              `json:"collectionIds,omitempty"`
 }
 
 type PasswordHistory struct {
@@ -185,6 +188,9 @@ func Build(ciphers []*state.Cipher, folders []state.Folder) (*Vault, error) {
 		if c == nil || c.DeletedDate != nil || (c.OrganizationID != nil && *c.OrganizationID != "") {
 			continue
 		}
+		if !c.ValidRecordBody() {
+			return nil, state.ErrInvalidCipherBody
+		}
 		if c.Login != nil {
 			for _, f := range c.Login.Fido2Credentials {
 				if len(f.Unreadable) > 0 {
@@ -192,7 +198,11 @@ func Build(ciphers []*state.Cipher, folders []state.Folder) (*Vault, error) {
 				}
 			}
 		}
-		v.Items = append(v.Items, FromCipher(c))
+		it, err := FromCipher(c)
+		if err != nil {
+			return nil, err
+		}
+		v.Items = append(v.Items, it)
 	}
 	if len(errs) > 0 {
 		return nil, errors.Join(errs...)
@@ -203,17 +213,23 @@ func Build(ciphers []*state.Cipher, folders []state.Folder) (*Vault, error) {
 	return v, nil
 }
 
-func FromCipher(c *state.Cipher) Item {
+func fieldsFromCipher(c *state.Cipher) []Field {
+	var fields []Field
+	for _, f := range c.Fields {
+		fields = append(fields, Field{Name: opt(f.Name), Value: opt(f.Value), Type: f.Type, LinkedID: f.LinkedID})
+	}
+	return fields
+}
+
+func FromCipher(c *state.Cipher) (Item, error) {
 	it := Item{
 		RevisionDate: c.RevisionDate, CreationDate: c.CreationDate, ArchivedDate: c.ArchivedDate,
 		ID: c.ID, FolderID: c.FolderID, Type: c.Type, Reprompt: c.Reprompt,
-		Name: c.Name, Notes: opt(c.Notes), Favorite: c.Favorite,
+		Fields: fieldsFromCipher(c),
+		Name:   c.Name, Notes: opt(c.Notes), Favorite: c.Favorite,
 	}
 	for _, h := range c.PasswordHistory {
 		it.PasswordHistory = append(it.PasswordHistory, PasswordHistory{LastUsedDate: h.LastUsedDate, Password: h.Password})
-	}
-	for _, f := range c.Fields {
-		it.Fields = append(it.Fields, Field{Name: opt(f.Name), Value: opt(f.Value), Type: f.Type, LinkedID: f.LinkedID})
 	}
 	if l := c.Login; l != nil {
 		out := &Login{URIs: []URI{}, Username: opt(l.Username), Password: opt(l.Password), TOTP: opt(l.TOTP), Fido2Credentials: []Fido2{}}
@@ -243,7 +259,35 @@ func FromCipher(c *state.Cipher) Item {
 	if k := c.SSHKey; k != nil {
 		it.SSHKey = &SSHKey{PrivateKey: k.PrivateKey, PublicKey: k.PublicKey, KeyFingerprint: k.KeyFingerprint}
 	}
-	return it
+	var err error
+	if c.BankAccount != nil {
+		b := *c.BankAccount
+		b.Extra, err = c.PortableExtra(b.Extra)
+		if err != nil {
+			return Item{}, err
+		}
+		b.Shape = b.Shape.Without()
+		it.BankAccount = &b
+	}
+	if c.DriversLicense != nil {
+		b := *c.DriversLicense
+		b.Extra, err = c.PortableExtra(b.Extra)
+		if err != nil {
+			return Item{}, err
+		}
+		b.Shape = b.Shape.Without()
+		it.DriversLicense = &b
+	}
+	if c.Passport != nil {
+		b := *c.Passport
+		b.Extra, err = c.PortableExtra(b.Extra)
+		if err != nil {
+			return Item{}, err
+		}
+		b.Shape = b.Shape.Without()
+		it.Passport = &b
+	}
+	return it, nil
 }
 
 // content returns the item as a new personal cipher without an ID, folder,
@@ -392,6 +436,36 @@ func mergeContent(c *state.Cipher, it Item) error {
 		}
 		c.SSHKey = out
 	}
+	if it.BankAccount != nil {
+		out := *it.BankAccount
+		if old := c.BankAccount; old != nil {
+			if !containsExtra(old.Extra, out.Extra) {
+				return ErrAmbiguousUpdate
+			}
+			out.Extra, out.Shape = old.Extra, old.Shape
+		}
+		c.BankAccount = &out
+	}
+	if it.DriversLicense != nil {
+		out := *it.DriversLicense
+		if old := c.DriversLicense; old != nil {
+			if !containsExtra(old.Extra, out.Extra) {
+				return ErrAmbiguousUpdate
+			}
+			out.Extra, out.Shape = old.Extra, old.Shape
+		}
+		c.DriversLicense = &out
+	}
+	if it.Passport != nil {
+		out := *it.Passport
+		if old := c.Passport; old != nil {
+			if !containsExtra(old.Extra, out.Extra) {
+				return ErrAmbiguousUpdate
+			}
+			out.Extra, out.Shape = old.Extra, old.Shape
+		}
+		c.Passport = &out
+	}
 	return nil
 }
 
@@ -519,16 +593,24 @@ func sameMatch(a, b *int) bool {
 	return (a == nil) == (b == nil) && (a == nil || *a == *b)
 }
 
-// savable reports whether GoVault can create or update an item of this
-// type: login, secure note, card, identity and SSH key. Newer types, such
-// as a bank account, driver's license or passport, carry data it cannot
-// encode yet.
-func (it Item) savable() bool {
-	switch it.Type {
-	case api.CipherTypeLogin, api.CipherTypeSecureNote, api.CipherTypeCard, api.CipherTypeIdentity, api.CipherTypeSSHKey:
-		return true
+// Updating known fields must never replace opaque server metadata.
+func containsExtra(old, incoming map[string]json.RawMessage) bool {
+	for k, v := range incoming {
+		var a, b bytes.Buffer
+		if json.Compact(&a, old[k]) != nil || json.Compact(&b, v) != nil || !bytes.Equal(a.Bytes(), b.Bytes()) {
+			return false
+		}
 	}
-	return false
+	return true
+}
+
+func (it Item) savable() bool {
+	return IsSavableType(it.Type) && it.validRecordBody()
+}
+
+func (it Item) validRecordBody() bool {
+	other := it.Login != nil || it.SecureNote != nil || it.Card != nil || it.Identity != nil || it.SSHKey != nil
+	return it.Type.ValidRecordBody(other, it.BankAccount != nil, it.DriversLicense != nil, it.Passport != nil)
 }
 
 // complete reports whether the item has the nested object its type needs.

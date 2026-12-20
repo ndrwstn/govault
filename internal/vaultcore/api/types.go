@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"maps"
-	"reflect"
 	"strconv"
 	"strings"
 	"time"
@@ -278,6 +277,9 @@ type EncryptedCipher struct {
 	Card             *EncryptedCard             `json:"card,omitempty"`
 	Identity         *EncryptedIdentity         `json:"identity,omitempty"`
 	SSHKey           *EncryptedSSHKey           `json:"sshKey,omitempty"`
+	BankAccount      *EncryptedBankAccount      `json:"bankAccount,omitempty"`
+	DriversLicense   *EncryptedDriversLicense   `json:"driversLicense,omitempty"`
+	Passport         *EncryptedPassport         `json:"passport,omitempty"`
 	Fields           []EncryptedField           `json:"fields,omitempty"`
 	PasswordHistory  []EncryptedPasswordHistory `json:"passwordHistory,omitempty"`
 	Attachments      []EncryptedAttachment      `json:"attachments,omitempty"`
@@ -299,7 +301,7 @@ func (c *EncryptedCipher) UnmarshalJSON(data []byte) error {
 	// A server with Archive sends archivedDate on every cipher, null when
 	// not archived. Keeping that null lets a rewritten snapshot still show
 	// the server supports it.
-	if a.ArchivedDate == nil && bytes.Contains(data, []byte(`"archivedDate"`)) {
+	if a.ArchivedDate == nil && (bytes.Contains(data, []byte(`"archivedDate"`)) || bytes.Contains(data, []byte(`"ArchivedDate"`))) {
 		if a.Extra == nil {
 			a.Extra = map[string]json.RawMessage{}
 		}
@@ -344,6 +346,9 @@ type CipherPayload struct {
 	Card            *EncryptedCard             `json:"card,omitempty"`
 	Identity        *EncryptedIdentity         `json:"identity,omitempty"`
 	SSHKey          *EncryptedSSHKey           `json:"sshKey,omitempty"`
+	BankAccount     *EncryptedBankAccount      `json:"bankAccount,omitempty"`
+	DriversLicense  *EncryptedDriversLicense   `json:"driversLicense,omitempty"`
+	Passport        *EncryptedPassport         `json:"passport,omitempty"`
 	Fields          []EncryptedField           `json:"fields,omitempty"`
 	PasswordHistory []EncryptedPasswordHistory `json:"passwordHistory,omitempty"`
 	CollectionIDs   []string                   `json:"collectionIds,omitempty"`
@@ -435,28 +440,7 @@ type AttachmentUploadResponse struct {
 }
 
 func unmarshalWithExtra(data []byte, dst any, extra *map[string]json.RawMessage) error {
-	if err := json.Unmarshal(data, dst); err != nil {
-		return err
-	}
-	var all map[string]json.RawMessage
-	if err := json.Unmarshal(data, &all); err != nil {
-		return err
-	}
-	t := reflect.TypeOf(dst).Elem()
-	for i := range t.NumField() {
-		tag := t.Field(i).Tag.Get("json")
-		if tag == "" || tag == "-" {
-			continue
-		}
-		name, _, _ := strings.Cut(tag, ",")
-		if name != "" {
-			delete(all, name)
-		}
-	}
-	if len(all) > 0 {
-		*extra = all
-	}
-	return nil
+	return unmarshalNested(data, dst, extra, nil)
 }
 
 func marshalWithExtra(src any, extra map[string]json.RawMessage) ([]byte, error) {

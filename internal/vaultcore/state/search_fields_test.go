@@ -33,20 +33,18 @@ func found(ciphers map[string]*Cipher, query string) []string {
 	return ids
 }
 
-// Search matches every field an item shows, its hidden fields too, and no
-// password, TOTP secret, SSH private key or passkey.
 func TestSearchMatchesItemFields(t *testing.T) {
 	for q, want := range map[string]string{
 		"eu-west-zone": "login", "tok-hidden-value": "login", "api token": "login",
 		"amex": "card", "jo traveller": "card", "378282246310005": "card", "7391": "card",
 		"fpsearchable": "ssh",
-		"analytical":   "id", "marylebone": "id", "123-45-6789": "id", "p9876543": "id", "l5551234": "id", "ada lovelace": "id",
+		"analytical":   "id", "marylebone": "id", "123-45-6789": "id", "ada lovelace": "id",
 	} {
 		if got := found(fieldVault(), q); len(got) != 1 || got[0] != want {
 			t.Errorf("search %q = %v, want [%s]", q, got, want)
 		}
 	}
-	for _, q := range []string{"router-password", "jbswy3dpehpk3pxp", "privkeymaterial", "passkey-key-material"} {
+	for _, q := range []string{"router-password", "jbswy3dpehpk3pxp", "privkeymaterial", "passkey-key-material", "p9876543", "l5551234"} {
 		if got := found(fieldVault(), q); len(got) != 0 {
 			t.Errorf("search %q found %v", q, got)
 		}

@@ -147,9 +147,11 @@ func (s *Service) LoginSSO(_ context.Context, _ state.SSOLoginRequest) error {
 	return nil
 }
 
-func (s *Service) SendEmailTwoFactorCode(context.Context, state.LoginRequest) error     { return nil }
-func (s *Service) SendEmailTwoFactorCodeSSO(context.Context, string, string, string) error { return nil }
-func (s *Service) ResendNewDeviceOTP(context.Context, state.LoginRequest) error         { return nil }
+func (s *Service) SendEmailTwoFactorCode(context.Context, state.LoginRequest) error { return nil }
+func (s *Service) SendEmailTwoFactorCodeSSO(context.Context, string, string, string) error {
+	return nil
+}
+func (s *Service) ResendNewDeviceOTP(context.Context, state.LoginRequest) error { return nil }
 
 func (s *Service) UnlockWithPassword(_ context.Context, pw []byte) error {
 	if len(pw) == 0 {
@@ -267,7 +269,7 @@ func subtitle(c *state.Cipher) string {
 	case c.SSHKey != nil:
 		return c.SSHKey.KeyFingerprint
 	}
-	return ""
+	return c.RecordSubtitle()
 }
 
 func (s *Service) AllCiphers() []*state.Cipher {
@@ -624,6 +626,18 @@ func seedCiphers() []*state.Cipher {
 			CreationDate: ago(90 * day), RevisionDate: ago(12 * day),
 		},
 		{
+			ID: "c-bank", Type: api.CipherTypeBankAccount, Name: "Everyday Checking",
+			BankAccount:  &state.BankAccount{BankName: "Northwind Bank", NameOnAccount: "Alex Morgan", AccountType: "checking", AccountNumber: "0000123456", RoutingNumber: "000000000", Pin: "0234"},
+			CreationDate: ago(120 * day), RevisionDate: ago(24 * day),
+		}, {
+			ID: "c-license", Type: api.CipherTypeDriversLicense, Name: "California Driver’s License",
+			DriversLicense: &state.DriversLicense{FirstName: "Alex", LastName: "Morgan", LicenseNumber: "D0000000", IssuingState: "California", LicenseClass: "C"},
+			CreationDate:   ago(200 * day), RevisionDate: ago(60 * day),
+		}, {
+			ID: "c-passport", Type: api.CipherTypePassport, Name: "US Passport",
+			Passport:     &state.Passport{GivenName: "Alex", Surname: "Morgan", PassportNumber: "EX0000000", IssuingCountry: "United States", Nationality: "USA"},
+			CreationDate: ago(160 * day), RevisionDate: ago(80 * day),
+		}, {
 			ID: "c-myspace", Type: api.CipherTypeLogin, Name: "Myspace",
 			Login:        login("alexmorgan88", "summer-2008-tunes", "", "https://myspace.com"),
 			Notes:        "Kept for the old photos; archived to keep it out of the way.",

@@ -141,11 +141,7 @@ func Read(data []byte, password []byte) (*Vault, error) {
 		return nil, err
 	}
 	if !protected {
-		var v Vault
-		if err := json.Unmarshal(data, &v); err != nil {
-			return nil, ErrNotBitwardenExport
-		}
-		return &v, nil
+		return readPlain(data)
 	}
 
 	var f protectedFile
@@ -176,9 +172,18 @@ func Read(data []byte, password []byte) (*Vault, error) {
 		return nil, ErrWrongPassword
 	}
 	defer crypto.ZeroBytes(plaintext)
+	return readPlain(plaintext)
+}
+
+func readPlain(data []byte) (*Vault, error) {
 	var v Vault
-	if err := json.Unmarshal(plaintext, &v); err != nil {
+	if err := json.Unmarshal(data, &v); err != nil {
 		return nil, ErrNotBitwardenExport
+	}
+	for _, it := range v.Items {
+		if !it.validRecordBody() {
+			return nil, ErrNotBitwardenExport
+		}
 	}
 	return &v, nil
 }

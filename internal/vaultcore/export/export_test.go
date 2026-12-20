@@ -15,6 +15,15 @@ import (
 	"github.com/txchen/govault/internal/vaultcore/state"
 )
 
+func mustFromCipher(t *testing.T, c *state.Cipher) Item {
+	t.Helper()
+	it, err := FromCipher(c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return it
+}
+
 func login(id, name, user, pw string) *state.Cipher {
 	return &state.Cipher{ID: id, Type: api.CipherTypeLogin, Name: name, Login: &state.Login{Username: user, Password: pw, URIs: []state.LoginURI{{URI: "https://" + strings.ToLower(name) + ".com"}}}}
 }
@@ -120,16 +129,16 @@ func TestPlanClassifiesAndAppliesOnlyApproved(t *testing.T) {
 	readOnly.ReadOnly = true
 	current := []*state.Cipher{same, changed, readOnly}
 
-	backupChanged := FromCipher(login("other-id", "Changed", "u", "new"))
+	backupChanged := mustFromCipher(t, login("other-id", "Changed", "u", "new"))
 	backupChanged.Notes = opt("added")
-	backupRO := FromCipher(login("c-ro", "Locked", "u", "new"))
+	backupRO := mustFromCipher(t, login("c-ro", "Locked", "u", "new"))
 	backup := &Vault{
 		Folders: []Folder{{ID: "bf-1", Name: "Imported"}},
 		Items: []Item{
-			FromCipher(same),
+			mustFromCipher(t, same),
 			backupChanged,
 			backupRO,
-			FromCipher(login("c-brand-new", "Brand New", "n", "pw")),
+			mustFromCipher(t, login("c-brand-new", "Brand New", "n", "pw")),
 		},
 	}
 	backup.Items[3].FolderID = opt("bf-1")
@@ -203,7 +212,7 @@ func TestImportUpdateKeepsPasskeyAndUnknownFields(t *testing.T) {
 	cur := sealedLogin("c-gh")
 	w := &fakeWriter{ciphers: map[string]*state.Cipher{"c-gh": cur}}
 
-	backup := FromCipher(login("c-gh", "GitHub", "alice", "new"))
+	backup := mustFromCipher(t, login("c-gh", "GitHub", "alice", "new"))
 	backup.Fields = []Field{{Name: opt("PIN"), Value: opt("2"), Type: 1}}
 	p := BuildPlan(&Vault{Items: []Item{backup}}, []*state.Cipher{cur}, nil)
 	if !p.Entries[0].SetAction(ActionUpdate) {
@@ -227,7 +236,7 @@ func TestImportUpdateKeepsPasskeyAndUnknownFields(t *testing.T) {
 		t.Fatalf("update removed the passkey: %+v", got.Login.Fido2Credentials)
 	}
 
-	other := FromCipher(login("c-gh", "GitHub", "alice", "new"))
+	other := mustFromCipher(t, login("c-gh", "GitHub", "alice", "new"))
 	other.Login.Fido2Credentials = []Fido2{{CredentialID: "cred-other", RpID: "github.com", KeyValue: "k"}}
 	e := BuildPlan(&Vault{Items: []Item{other}}, []*state.Cipher{sealedLogin("c-gh")}, nil).Entries[0]
 	if !slices.Contains(e.Diff, FieldPasskey) {
@@ -315,7 +324,7 @@ func TestImportUpdateMatchesDuplicatesExactly(t *testing.T) {
 	c := login("c-gh", "GitHub", "alice", "pw")
 	u := c.Login.URIs[0].URI
 	c.Login.URIs = []state.LoginURI{{URI: u, Extra: extra(`"nil-match"`)}, {URI: u, Match: &three, Extra: extra(`"match-3"`)}}
-	it := FromCipher(login("c-gh", "GitHub", "alice", "pw"))
+	it := mustFromCipher(t, login("c-gh", "GitHub", "alice", "pw"))
 	it.Login.URIs = []URI{{URI: opt(u), Match: &three}, {URI: opt(u)}}
 	if err := mergeContent(c, it); err != nil {
 		t.Fatal(err)
@@ -370,7 +379,7 @@ func TestImportUpdateMatchesDuplicatesExactly(t *testing.T) {
 		if err := mergeContent(cloneLogin(cur), Item{Type: api.CipherTypeLogin, Login: &Login{}, Fields: backup}); !errors.Is(err, ErrAmbiguousUpdate) {
 			t.Fatalf("%s: mergeContent = %v, want ErrAmbiguousUpdate", name, err)
 		}
-		it := FromCipher(cur)
+		it := mustFromCipher(t, cur)
 		it.Fields = backup
 		e := BuildPlan(&Vault{Items: []Item{it}}, []*state.Cipher{cur}, nil).Entries[0]
 		if e.CanUpdate || e.UpdateBlocked == UpdateAllowed || !slices.Equal(e.Allowed(), []Action{ActionSkip, ActionCreate}) {
@@ -407,8 +416,8 @@ func (w localCopyWriter) SaveCipher(ctx context.Context, c *state.Cipher) (*stat
 
 func TestApplyCountsServerAcceptedChangesAsDone(t *testing.T) {
 	cur := login("c-gh", "GitHub", "alice", "old")
-	backup := FromCipher(login("c-gh", "GitHub", "alice", "new"))
-	fresh := FromCipher(login("", "Fresh", "bob", "pw"))
+	backup := mustFromCipher(t, login("c-gh", "GitHub", "alice", "new"))
+	fresh := mustFromCipher(t, login("", "Fresh", "bob", "pw"))
 	p := BuildPlan(&Vault{Items: []Item{backup, fresh}}, []*state.Cipher{cur}, nil)
 	p.Entries[0].SetAction(ActionUpdate)
 	w := localCopyWriter{&fakeWriter{ciphers: map[string]*state.Cipher{"c-gh": cur}}}
@@ -484,7 +493,7 @@ func TestPlanReservesExactIDsAndRefusesAmbiguousNames(t *testing.T) {
 	orgID := "org-1"
 	org.OrganizationID = &orgID
 	for _, current := range [][]*state.Cipher{{personal, org}, {org, personal}} {
-		it := FromCipher(login("other-id", "Mail", "alice", "new"))
+		it := mustFromCipher(t, login("other-id", "Mail", "alice", "new"))
 		e := BuildPlan(&Vault{Items: []Item{it}}, current, nil).Entries[0]
 		if e.Match != nil || !e.Ambiguous || e.Action != ActionSkip || e.Class != ClassNew {
 			t.Fatalf("two vault items match by name; entry = %+v", e)
@@ -493,8 +502,8 @@ func TestPlanReservesExactIDsAndRefusesAmbiguousNames(t *testing.T) {
 
 	// The vault item one backup item names by ID is not also offered to
 	// another backup item by name.
-	byName := FromCipher(login("unknown", "Mail", "alice", "x"))
-	byID := FromCipher(login("c-personal", "Mail", "alice", "y"))
+	byName := mustFromCipher(t, login("unknown", "Mail", "alice", "x"))
+	byID := mustFromCipher(t, login("c-personal", "Mail", "alice", "y"))
 	for _, items := range [][]Item{{byName, byID}, {byID, byName}} {
 		p := BuildPlan(&Vault{Items: items}, []*state.Cipher{personal}, nil)
 		for _, e := range p.Entries {
@@ -512,7 +521,7 @@ func TestPlanReservesExactIDsAndRefusesAmbiguousNames(t *testing.T) {
 	}
 
 	// Two backup items wanting the one vault item by name match neither.
-	a, b := FromCipher(login("x1", "Mail", "alice", "1")), FromCipher(login("x2", "Mail", "alice", "2"))
+	a, b := mustFromCipher(t, login("x1", "Mail", "alice", "1")), mustFromCipher(t, login("x2", "Mail", "alice", "2"))
 	for _, e := range BuildPlan(&Vault{Items: []Item{a, b}}, []*state.Cipher{personal}, nil).Entries {
 		if e.Match != nil || !e.Ambiguous {
 			t.Fatalf("contested name match: %+v", e)
@@ -524,7 +533,7 @@ func TestApplyRefusesAnItemChangedAfterReview(t *testing.T) {
 	rev := time.Date(2026, 11, 20, 9, 0, 0, 0, time.UTC)
 	cur := login("c-gh", "GitHub", "alice", "old")
 	cur.RevisionDate = &rev
-	backup := FromCipher(login("c-gh", "GitHub", "alice", "new"))
+	backup := mustFromCipher(t, login("c-gh", "GitHub", "alice", "new"))
 	backup.FolderID = opt("f-b")
 	p := BuildPlan(&Vault{Items: []Item{backup}, Folders: []Folder{{ID: "f-b", Name: "Imported"}}}, []*state.Cipher{cur}, nil)
 	if !p.Entries[0].SetAction(ActionUpdate) {
@@ -549,7 +558,7 @@ func TestUpdatingAProtectedItemNeedsApproval(t *testing.T) {
 	rev := time.Date(2026, 11, 20, 9, 0, 0, 0, time.UTC)
 	cur := login("c-gh", "GitHub", "alice", "old")
 	cur.Reprompt, cur.RevisionDate = 1, &rev
-	backup := FromCipher(login("c-gh", "GitHub", "alice", "new"))
+	backup := mustFromCipher(t, login("c-gh", "GitHub", "alice", "new"))
 	p := BuildPlan(&Vault{Items: []Item{backup}}, []*state.Cipher{cur}, nil)
 	e := &p.Entries[0]
 	if !e.NeedsReprompt() || e.SetAction(ActionUpdate) {
@@ -574,13 +583,13 @@ func TestUpdatingAProtectedItemNeedsApproval(t *testing.T) {
 func TestDiffSeesMatchModeAndLinkedField(t *testing.T) {
 	three, one, two := 3, 1, 2
 	cur := login("c-gh", "GitHub", "alice", "pw")
-	it := FromCipher(cur)
+	it := mustFromCipher(t, cur)
 	it.Login.URIs[0].Match = &three
 	if e := BuildPlan(&Vault{Items: []Item{it}}, []*state.Cipher{cur}, nil).Entries[0]; e.Class != ClassConflict || !slices.Contains(e.Diff, FieldWebsites) {
 		t.Fatalf("a changed match mode = %v %v", e.Class, e.Diff)
 	}
 	cur.Fields = []state.CustomField{{Name: "L", Type: 3, LinkedID: &one}}
-	it = FromCipher(cur)
+	it = mustFromCipher(t, cur)
 	it.Fields[0].LinkedID = &two
 	if e := BuildPlan(&Vault{Items: []Item{it}}, []*state.Cipher{cur}, nil).Entries[0]; !slices.Contains(e.Diff, FieldCustomFields) {
 		t.Fatalf("a changed linked field = %v", e.Diff)
@@ -588,7 +597,7 @@ func TestDiffSeesMatchModeAndLinkedField(t *testing.T) {
 }
 
 func TestApplyStopsWhenTheSessionEnds(t *testing.T) {
-	items := []Item{FromCipher(login("", "A", "a", "1")), FromCipher(login("", "B", "b", "2")), FromCipher(login("", "C", "c", "3"))}
+	items := []Item{mustFromCipher(t, login("", "A", "a", "1")), mustFromCipher(t, login("", "B", "b", "2")), mustFromCipher(t, login("", "C", "c", "3"))}
 	p := BuildPlan(&Vault{Items: items}, nil, nil)
 	w := &lockingWriter{fakeWriter: &fakeWriter{ciphers: map[string]*state.Cipher{}}}
 	res := Apply(context.Background(), w, p)
@@ -639,8 +648,57 @@ func TestExportKeepsArchivedDate(t *testing.T) {
 	}
 }
 
+func TestRecordExportCopiesMetadata(t *testing.T) {
+	body := &state.BankAccount{BankName: "Original", Extra: map[string]json.RawMessage{"plain": json.RawMessage(`true`)}}
+	c := &state.Cipher{Type: api.CipherTypeBankAccount, BankAccount: body}
+	it := mustFromCipher(t, c)
+	it.BankAccount.BankName = "Edited"
+	it.BankAccount.Extra["plain"][0] = 'X'
+	if body.BankName != "Original" || string(body.Extra["plain"]) != "true" {
+		t.Fatal("export aliases live record")
+	}
+	body.Extra["unknown"] = json.RawMessage(`"2.AAAAAAAAAAAAAAAAAAAAAA==|AAAAAAAAAAAAAAAAAAAAAA==|AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="`)
+	if _, err := Build([]*state.Cipher{c}, nil); !errors.Is(err, state.ErrSealedField) {
+		t.Fatalf("unverified ciphertext: %v", err)
+	}
+}
+
+func TestReviewedRecordImport(t *testing.T) {
+	v := &Vault{Items: []Item{
+		{Type: api.CipherTypeBankAccount, Name: "Bank", BankAccount: &state.BankAccount{Pin: " 03 "}},
+		{Type: api.CipherTypeDriversLicense, Name: "License", DriversLicense: &state.DriversLicense{LicenseNumber: "003"}},
+		{Type: api.CipherTypePassport, Name: "Travel", Passport: &state.Passport{NationalIdentificationNumber: "0001"}},
+	}}
+	w := &fakeWriter{ciphers: map[string]*state.Cipher{}}
+	if res := Apply(context.Background(), w, BuildPlan(v, nil, nil)); res.Created != 3 {
+		t.Fatal(res)
+	}
+	current := []*state.Cipher{w.ciphers["new-1"], w.ciphers["new-2"], w.ciphers["new-3"]}
+	v.Items[0].BankAccount.Pin = " 004 "
+	v.Items[1].DriversLicense.LicenseNumber = "004"
+	v.Items[2].Passport.NationalIdentificationNumber = "0002"
+	plan := BuildPlan(v, current, nil)
+	for i, field := range []DiffField{"pin", "licenseNumber", "nationalIdentificationNumber"} {
+		entry := &plan.Entries[i]
+		if len(entry.Diff) != 1 || entry.Diff[0] != field || !entry.SetAction(ActionUpdate) {
+			t.Fatalf("missing reviewed change for %s: %v", field, entry.Diff)
+		}
+	}
+	if res := Apply(context.Background(), w, plan); res.Updated != 3 || w.ciphers["new-1"].BankAccount.Pin != " 004 " {
+		t.Fatal(res)
+	}
+}
+
+func TestInvalidRecordBody(t *testing.T) {
+	for _, raw := range []string{`{"type":6}`, `{"type":7,"passport":{}}`, `{"type":8,"passport":{},"login":{}}`, `{"type":1,"bankAccount":{}}`} {
+		if _, err := Read([]byte(`{"encrypted":false,"items":[`+raw+`]}`), nil); !errors.Is(err, ErrNotBitwardenExport) {
+			t.Errorf("accepted %s", raw)
+		}
+	}
+}
+
 func TestImportSkipsTypesGoVaultCannotSave(t *testing.T) {
-	for _, typ := range []api.CipherType{api.CipherTypeBankAccount, api.CipherTypeDriversLicense, api.CipherTypePassport, 42} {
+	for _, typ := range []api.CipherType{api.CipherTypeDriversLicense, api.CipherTypePassport, 42} {
 		var it Item
 		raw := fmt.Sprintf(`{"id":"x-%d","type":%d,"name":"Unsupported","bankAccount":{"accountNumber":"1"}}`, typ, typ)
 		if err := json.Unmarshal([]byte(raw), &it); err != nil {

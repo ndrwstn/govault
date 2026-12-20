@@ -15,7 +15,7 @@ const fieldTypeHidden = 1
 
 // itemJSON projects a decrypted item. Hidden passwords blank the password,
 // TOTP secret and hidden field values and drop the password history.
-func itemJSON(c *state.Cipher, typeData map[string]any) obj {
+func itemJSON(c *state.Cipher) obj {
 	hide := c.HidePassword
 	o := obj{}.
 		set("type", int(c.Type)).
@@ -81,11 +81,11 @@ func itemJSON(c *state.Cipher, typeData map[string]any) obj {
 			o = o.set("sshKey", obj{}.set("privateKey", private).set("publicKey", k.PublicKey).set("keyFingerprint", k.KeyFingerprint))
 		}
 	case api.CipherTypeBankAccount:
-		o = o.set("bankAccount", typeData)
+		o = o.set("bankAccount", recordJSON(c))
 	case api.CipherTypeDriversLicense:
-		o = o.set("driversLicense", typeData)
+		o = o.set("driversLicense", recordJSON(c))
 	case api.CipherTypePassport:
-		o = o.set("passport", typeData)
+		o = o.set("passport", recordJSON(c))
 	}
 
 	if !hide {
@@ -111,6 +111,22 @@ func itemJSON(c *state.Cipher, typeData map[string]any) obj {
 			set("sizeName", at.SizeName).set("url", at.URL))
 	}
 	return o.set("attachments", atts)
+}
+
+func recordJSON(c *state.Cipher) any {
+	fields := c.RecordFields()
+	if fields == nil {
+		return nil
+	}
+	body := obj{}
+	for _, f := range fields {
+		if c.HidePassword && f.Secret {
+			body = body.set(f.Name, nil)
+		} else {
+			body = body.opt(f.Name, *f.Value)
+		}
+	}
+	return body
 }
 
 func loginJSON(l *state.Login, hide bool) obj {

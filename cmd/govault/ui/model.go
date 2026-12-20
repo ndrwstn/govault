@@ -248,46 +248,49 @@ type EditFieldDraft struct {
 }
 
 type EditDraft struct {
-	ID         string
-	IsNew      bool
-	Type       api.CipherType
-	Name       string
-	FolderID   string
-	Favorite   bool
-	Reprompt   bool
-	Notes      string
-	Username   string
-	Password   string
-	TOTP       string
-	URIs       []EditURIDraft
-	Cardholder string
-	Brand      string
-	CardNumber string
-	ExpMonth   string
-	ExpYear    string
-	CardCode   string
-	IdentTitle string
-	FirstName  string
-	MiddleName string
-	LastName   string
-	Company    string
-	Email      string
-	Phone      string
-	Address1   string
-	City       string
-	State      string
-	PostalCode string
-	Country    string
-	IdentUser  string
-	SSN        string
-	Passport   string
-	License    string
-	SSHPrivate string
-	SSHPublic  string
-	SSHFinger  string
-	Fields     []EditFieldDraft
-	Revision   *time.Time
-	Source     *state.Cipher
+	ID             string
+	IsNew          bool
+	Type           api.CipherType
+	Name           string
+	FolderID       string
+	Favorite       bool
+	Reprompt       bool
+	Notes          string
+	Username       string
+	Password       string
+	TOTP           string
+	URIs           []EditURIDraft
+	Cardholder     string
+	Brand          string
+	CardNumber     string
+	ExpMonth       string
+	ExpYear        string
+	CardCode       string
+	IdentTitle     string
+	FirstName      string
+	MiddleName     string
+	LastName       string
+	Company        string
+	Email          string
+	Phone          string
+	Address1       string
+	City           string
+	State          string
+	PostalCode     string
+	Country        string
+	IdentUser      string
+	SSN            string
+	Passport       string
+	License        string
+	SSHPrivate     string
+	SSHPublic      string
+	SSHFinger      string
+	BankAccount    state.BankAccount
+	DriversLicense state.DriversLicense
+	PassportDoc    state.Passport
+	Fields         []EditFieldDraft
+	Revision       *time.Time
+	Source         *state.Cipher
 	// session identifies one opening of the editor; edits keep it, so a
 	// save that finishes late knows whether its draft is still open.
 	session uint64
@@ -640,17 +643,20 @@ func (m *AppModel) publishIfUnlocked(gen uint64, publish func() error) (bool, er
 }
 
 type VaultCounts struct {
-	All        int
-	Favorites  int
-	Trash      int
-	Archive    int
-	NoFolder   int
-	Login      int
-	Card       int
-	Identity   int
-	SecureNote int
-	SSHKey     int
-	ByFolder   map[string]int
+	All            int
+	Favorites      int
+	Trash          int
+	Archive        int
+	NoFolder       int
+	Login          int
+	Card           int
+	Identity       int
+	SecureNote     int
+	SSHKey         int
+	BankAccount    int
+	DriversLicense int
+	Passport       int
+	ByFolder       map[string]int
 
 	ByCollection map[string]int
 }
@@ -2505,6 +2511,12 @@ func (m *AppModel) RefreshVaultData() {
 	selID := m.SelectedID.Get()
 	if selID != "" {
 		if c, err := m.Core.GetCipher(selID); err == nil {
+			if d := m.EditDraft.Get(); d != nil && d.ID == selID && m.PasswordHidden(c) {
+				m.ReleaseSecureInput()
+				m.EditMode.Set(false)
+				m.EditDraft.Set(nil)
+				m.EditDirty.Set(false)
+			}
 			m.ActiveCipher.Set(c)
 		} else {
 			m.SelectedID.Set("")
@@ -2548,6 +2560,12 @@ func (m *AppModel) recomputeCounts() {
 			counts.SecureNote++
 		case api.CipherTypeSSHKey:
 			counts.SSHKey++
+		case api.CipherTypeBankAccount:
+			counts.BankAccount++
+		case api.CipherTypeDriversLicense:
+			counts.DriversLicense++
+		case api.CipherTypePassport:
+			counts.Passport++
 		}
 	}
 	m.AllCounts.Set(counts)
@@ -2898,9 +2916,6 @@ func (m *AppModel) StartEditCipher(cx *core.Scope) {
 	}
 	m.ResetIdleTimer()
 	m.GateReprompt(cx, c, RepromptEditItem, func() {
-		if cur := m.ActiveCipher.Get(); cur == nil || cur.ID != c.ID {
-			return
-		}
 		m.openDraft(draftFromCipher(c))
 		m.EditDirty.Set(false)
 		m.EditError.Set("")
@@ -3301,6 +3316,28 @@ func (m *AppModel) DeleteFolder(cx *core.Scope, f state.Folder) {
 }
 
 func (m *AppModel) GateReprompt(cx *core.Scope, cipher *state.Cipher, action RepromptAction, allow func()) {
+	if cipher != nil && cipher.ID != "" && action != RepromptArchiveItem && action != RepromptUnarchiveItem {
+		run := allow
+		allow = func() {
+			if m.LockState.Get() != state.StatusUnlocked || m.SelectedID.Get() != cipher.ID || m.ActiveCipher.Get() != cipher || m.PasswordHidden(cipher) {
+				return
+			}
+			current, err := m.Core.GetCipher(cipher.ID)
+			if err != nil || current.Type != cipher.Type || current.Reprompt != cipher.Reprompt || m.PasswordHidden(current) {
+				return
+			}
+			if a, b := cipher.RevisionDate, current.RevisionDate; (a == nil) != (b == nil) || a != nil && !a.Equal(*b) {
+				return
+			}
+			if action == RepromptCloneItem && (m.EditMode.Get() || !m.CanClone(current)) {
+				return
+			}
+			if action == RepromptEditItem && (m.EditMode.Get() || current.DeletedDate != nil || m.CipherReadOnly(current) || m.CipherReadOnly(cipher)) {
+				return
+			}
+			run()
+		}
+	}
 	if cipher == nil || cipher.Reprompt != 1 {
 		allow()
 		return
@@ -3520,6 +3557,15 @@ func draftFromCipher(c *state.Cipher) *EditDraft {
 		d.SSHPublic = c.SSHKey.PublicKey
 		d.SSHFinger = c.SSHKey.KeyFingerprint
 	}
+	if c.BankAccount != nil {
+		d.BankAccount = *c.BankAccount
+	}
+	if c.DriversLicense != nil {
+		d.DriversLicense = *c.DriversLicense
+	}
+	if c.Passport != nil {
+		d.PassportDoc = *c.Passport
+	}
 	for _, f := range c.Fields {
 		orig := f
 		d.Fields = append(d.Fields, EditFieldDraft{Name: f.Name, Value: f.Value, Type: f.Type, orig: &orig})
@@ -3572,6 +3618,7 @@ func cipherFromDraft(d *EditDraft) *state.Cipher {
 	base.Card = nil
 	base.Identity = nil
 	base.SSHKey = nil
+	base.BankAccount, base.DriversLicense, base.Passport = nil, nil, nil
 
 	switch d.Type {
 	case api.CipherTypeLogin:
@@ -3673,6 +3720,15 @@ func cipherFromDraft(d *EditDraft) *state.Cipher {
 		key.PublicKey = strings.TrimSpace(d.SSHPublic)
 		key.KeyFingerprint = strings.TrimSpace(d.SSHFinger)
 		base.SSHKey = key
+	case api.CipherTypeBankAccount:
+		b := d.BankAccount
+		base.BankAccount = &b
+	case api.CipherTypeDriversLicense:
+		b := d.DriversLicense
+		base.DriversLicense = &b
+	case api.CipherTypePassport:
+		b := d.PassportDoc
+		base.Passport = &b
 	}
 
 	base.Fields = nil

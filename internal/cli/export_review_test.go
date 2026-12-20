@@ -7,6 +7,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"sort"
 	"strings"
@@ -71,6 +72,23 @@ func TestExportRestoresTheSameContents(t *testing.T) {
 			g := newGV(t)
 			g.srv.Configure(func(cfg *fakeserver.Config) { cfg.Premium = true })
 			g.login()
+			for i, body := range []string{"bankAccount", "driversLicense", "passport"} {
+				data := itemOf(t, g.mustRun("get", "template", "item."+body))
+				if len(data) != []int{10, 11, 13}[i] {
+					t.Fatalf("incomplete %s template", body)
+				}
+				data["future"] = map[string]any{"version": 3}
+				raw, _ := json.Marshal(map[string]any{"type": 6 + i, "name": body, body: data})
+				created := itemOf(t, g.mustRun("create", "item", b64(string(raw))))
+				g.srv.Mutate(created["id"].(string), func(it map[string]any, _, personal func(string) any) {
+					it[body].(map[string]any)["futureSealed"] = personal("future secret")
+				})
+				delete(data, "future")
+				if !reflect.DeepEqual(created[body], data) {
+					t.Fatalf("wrong %s write projection: %v", body, created[body])
+				}
+			}
+			g.mustRun("sync", "-f")
 			before := comparableItems(t, g)
 			file := filepath.Join(t.TempDir(), "export.json")
 			g.mustRun(append([]string{"export", "--output", file}, c.args...)...)
@@ -79,6 +97,20 @@ func TestExportRestoresTheSameContents(t *testing.T) {
 			g.env["PW_FILE"] = "pw-123"
 			g.mustRun("import", c.format, file, "--passwordenv", "PW_FILE")
 			g.mustRun("sync", "-f")
+			var preserved int
+			for _, it := range g.srv.Items() {
+				for _, k := range []string{"bankAccount", "driversLicense", "passport"} {
+					if body, ok := it[k].(map[string]any); ok {
+						if _, ok := body["futureSealed"]; ok || !reflect.DeepEqual(body["future"], map[string]any{"version": float64(3)}) {
+							t.Fatalf("%s: unsafe or missing restored metadata", k)
+						}
+						preserved++
+					}
+				}
+			}
+			if preserved != 3 {
+				t.Fatalf("unknown fields survived for %d records", preserved)
+			}
 			after := comparableItems(t, g)
 			if !slices.Equal(before, after) {
 				t.Fatalf("restored contents differ:\nbefore %d items:\n%s\nafter %d items:\n%s", len(before), strings.Join(before, "\n"), len(after), strings.Join(after, "\n"))
@@ -307,6 +339,7 @@ func TestExportRefusesAnUnreadableTypeBody(t *testing.T) {
 		it["bankAccount"] = map[string]any{"bankName": personal("First Bank"), "accountNumber": "2.AAAAAAAAAAAAAAAAAAAAAA==|AAAAAAAAAAAAAAAAAAAAAA==|AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="}
 	})
 	g.login()
+	g.mustRun("get", "item", fakeserver.ItemNote)
 	if out := g.mustRun("get", "item", fakeserver.ItemEmpty); !strings.Contains(out, fakeserver.ItemEmpty) {
 		t.Fatalf("the item itself should still read: %s", out)
 	}

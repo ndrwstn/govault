@@ -112,6 +112,12 @@ func CipherTypeLabel(cx *core.Scope, t api.CipherType) string {
 		return locales.TypeIdentity(cx)
 	case api.CipherTypeSSHKey:
 		return locales.TypeSSHKey(cx)
+	case api.CipherTypeBankAccount:
+		return locales.TypeBankAccount(cx)
+	case api.CipherTypeDriversLicense:
+		return locales.TypeDriversLicense(cx)
+	case api.CipherTypePassport:
+		return locales.TypePassport(cx)
 	default:
 		return locales.TypeItem(cx)
 	}
@@ -130,8 +136,74 @@ func cipherTypeKey(t api.CipherType) string {
 		return "identity"
 	case api.CipherTypeSSHKey:
 		return "sshKey"
+	case api.CipherTypeBankAccount:
+		return "bankAccount"
+	case api.CipherTypeDriversLicense:
+		return "driversLicense"
+	case api.CipherTypePassport:
+		return "passport"
 	}
 	return "item"
+}
+
+func recordFieldLabel(cx *core.Scope, name string) string {
+	switch name {
+	case "bankName":
+		return locales.BankName(cx)
+	case "nameOnAccount":
+		return locales.NameOnAccount(cx)
+	case "accountType":
+		return locales.AccountType(cx)
+	case "accountNumber":
+		return locales.AccountNumber(cx)
+	case "routingNumber":
+		return locales.RoutingNumber(cx)
+	case "branchNumber":
+		return locales.BranchNumber(cx)
+	case "pin":
+		return locales.Pin(cx)
+	case "swiftCode":
+		return locales.SwiftCode(cx)
+	case "iban":
+		return locales.Iban(cx)
+	case "bankContactPhone":
+		return locales.BankContactPhone(cx)
+	case "middleName":
+		return locales.MiddleName(cx)
+	case "dateOfBirth":
+		return locales.DateOfBirth(cx)
+	case "licenseNumber":
+		return locales.LicenseNumber(cx)
+	case "issuingCountry":
+		return locales.IssuingCountry(cx)
+	case "issuingState":
+		return locales.IssuingState(cx)
+	case "issueDate":
+		return locales.IssueDate(cx)
+	case "expirationDate":
+		return locales.ExpirationDate(cx)
+	case "issuingAuthority":
+		return locales.IssuingAuthority(cx)
+	case "licenseClass":
+		return locales.LicenseClass(cx)
+	case "surname", "lastName":
+		return locales.Surname(cx)
+	case "givenName", "firstName":
+		return locales.GivenName(cx)
+	case "sex":
+		return locales.Sex(cx)
+	case "birthPlace":
+		return locales.BirthPlace(cx)
+	case "nationality":
+		return locales.Nationality(cx)
+	case "passportNumber":
+		return locales.PassportNumber(cx)
+	case "passportType":
+		return locales.PassportType(cx)
+	case "nationalIdentificationNumber":
+		return locales.NationalIdentificationNumber(cx)
+	}
+	return locales.CustomFields(cx)
 }
 
 func twoFactorProviderName(cx *core.Scope, p api.TwoFactorProvider) string {

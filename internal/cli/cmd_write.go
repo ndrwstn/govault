@@ -145,7 +145,7 @@ func (a *app) written(w *profile.Writer, c *state.Cipher, err error, permission 
 	} else if c.OrganizationID != nil && *c.OrganizationID != "" {
 		shown.HidePassword = true
 	}
-	return success(itemJSON(&shown, nil))
+	return success(itemJSON(&shown))
 }
 
 func restrictedFor(w *profile.Writer, c *state.Cipher) bool {
@@ -348,6 +348,12 @@ func (a *app) editItem(w *profile.Writer, id string, it export.Item) response {
 		for i, f := range cur.Fields {
 			if vals := hiddenFields[f.Name]; f.Type == fieldTypeHidden && f.Value == "" && len(vals) > 0 {
 				cur.Fields[i].Value, hiddenFields[f.Name] = vals[0], vals[1:]
+			}
+		}
+		old := original.RecordFields()
+		for i, f := range cur.RecordFields() {
+			if f.Secret {
+				*f.Value = *old[i].Value
 			}
 		}
 		keepHiddenKeys(cur, &original)

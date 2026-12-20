@@ -44,8 +44,7 @@ type Entry struct {
 	// Ambiguous means several vault items have this item's type, name and
 	// username, so it is matched to none of them.
 	Ambiguous bool
-	// Unsupported means GoVault cannot save items of this type (such as a
-	// bank account, driver's license or passport), so it is only skipped.
+	// Unsupported entries can only be skipped.
 	Unsupported bool
 	CanUpdate   bool
 	// UpdateBlocked says why Update is not offered for a backup item that
@@ -339,6 +338,10 @@ func diff(it Item, folderName string, c *state.Cipher, currentFolder string) []D
 	add(FieldCard, ptrDiff(cardContentOf(want.Card), cardContentOf(c.Card)))
 	add(FieldIdentity, ptrDiff(identityContentOf(want.Identity), identityContentOf(c.Identity)))
 	add(FieldSSHKey, ptrDiff(sshKeyContentOf(want.SSHKey), sshKeyContentOf(c.SSHKey)))
+	old := c.RecordFields()
+	for i, f := range want.RecordFields() {
+		add(DiffField(f.Name), i >= len(old) || *old[i].Value != *f.Value)
+	}
 	add(FieldCustomFields, !slices.EqualFunc(want.Fields, c.Fields, func(x, y state.CustomField) bool {
 		return x.Name == y.Name && x.Value == y.Value && x.Type == y.Type && sameMatch(x.LinkedID, y.LinkedID)
 	}))

@@ -27,6 +27,44 @@ typeSecureNote: 보안 메모
 typeCard: 카드
 typeIdentity: 신원
 typeSSHKey: SSH 키
+typeBankAccount: 은행 계좌
+typeDriversLicense: 운전면허증
+typePassport: 여권
+typeBankAccounts: 은행 계좌
+typeDriversLicenses: 운전면허증
+typePassports: 여권
+bankName: 은행 이름
+nameOnAccount: 예금주
+accountType: 계좌 유형
+accountNumber: 계좌 번호
+routingNumber: 라우팅 번호
+branchNumber: 지점 번호
+pin: PIN
+swiftCode: SWIFT 코드
+iban: IBAN
+bankContactPhone: 은행 전화번호
+givenName: 이름
+middleName: 중간 이름
+surname: 성
+dateOfBirth: 생년월일
+issuingCountry: 발급 국가
+issuingState: 발급 주
+issueDate: 발급일
+expirationDate: 만료일
+issuingAuthority: 발급 기관
+licenseClass: 면허 종류
+sex: 성별
+birthPlace: 출생지
+nationality: 국적
+passportType: 여권 종류
+nationalIdentificationNumber: 국가 식별 번호
+bankTypeChecking: 당좌 예금
+bankTypeSavings: 저축 예금
+bankTypeCertificateOfDeposit: 양도성 예금 증서
+bankTypeLineOfCredit: 신용 한도
+bankTypeInvestmentBrokerage: 투자 / 증권
+bankTypeMoneyMarket: 머니 마켓
+bankTypeOther: 기타
 typeItem: 항목
 typeLogins: 로그인
 typeCards: 카드
@@ -408,8 +446,8 @@ vaultSynced: 보관함 동기화됨
 
 # Editor
 
-newItemOfType: "{kind, select, login {새 로그인} secureNote {새 보안 메모} card {새 카드} identity {새 신원} sshKey {새 SSH 키} other {새 항목}}"
-editItemOfType: "{kind, select, login {로그인 편집} secureNote {보안 메모 편집} card {카드 편집} identity {신원 편집} sshKey {SSH 키 편집} other {항목 편집}}"
+newItemOfType: "{kind, select, login {새 로그인} secureNote {새 보안 메모} card {새 카드} identity {새 신원} sshKey {새 SSH 키} bankAccount {새 은행 계좌} driversLicense {새 운전면허증} passport {새 여권} other {새 항목}}"
+editItemOfType: "{kind, select, login {로그인 편집} secureNote {보안 메모 편집} card {카드 편집} identity {신원 편집} sshKey {SSH 키 편집} bankAccount {은행 계좌 편집} driversLicense {운전면허증 편집} passport {여권 편집} other {항목 편집}}"
 unsavedChanges: 저장되지 않은 변경 사항
 noChanges: 변경 사항 없음
 itemSection: 항목

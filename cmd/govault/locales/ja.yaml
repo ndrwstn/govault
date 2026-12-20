@@ -27,6 +27,44 @@ typeSecureNote: セキュアメモ
 typeCard: カード
 typeIdentity: ID
 typeSSHKey: SSH キー
+typeBankAccount: 銀行口座
+typeDriversLicense: 運転免許証
+typePassport: パスポート
+typeBankAccounts: 銀行口座
+typeDriversLicenses: 運転免許証
+typePassports: パスポート
+bankName: 銀行名
+nameOnAccount: 口座名義
+accountType: 口座の種類
+accountNumber: 口座番号
+routingNumber: ルーティング番号
+branchNumber: 支店番号
+pin: 暗証番号
+swiftCode: SWIFT コード
+iban: IBAN
+bankContactPhone: 銀行の電話番号
+givenName: 名
+middleName: ミドルネーム
+surname: 姓
+dateOfBirth: 生年月日
+issuingCountry: 発行国
+issuingState: 発行州
+issueDate: 発行日
+expirationDate: 有効期限
+issuingAuthority: 発行機関
+licenseClass: 免許の種類
+sex: 性別
+birthPlace: 出生地
+nationality: 国籍
+passportType: 旅券の種類
+nationalIdentificationNumber: 国民識別番号
+bankTypeChecking: 当座預金
+bankTypeSavings: 貯蓄預金
+bankTypeCertificateOfDeposit: 譲渡性預金証書
+bankTypeLineOfCredit: 信用枠
+bankTypeInvestmentBrokerage: 投資・証券口座
+bankTypeMoneyMarket: マネーマーケット口座
+bankTypeOther: その他
 typeItem: アイテム
 typeLogins: ログイン
 typeCards: カード
@@ -408,8 +446,8 @@ vaultSynced: 保管庫を同期しました
 
 # Editor
 
-newItemOfType: "{kind, select, login {新規ログイン} secureNote {新規セキュアメモ} card {新規カード} identity {新規 ID} sshKey {新規 SSH キー} other {新規アイテム}}"
-editItemOfType: "{kind, select, login {ログインを編集} secureNote {セキュアメモを編集} card {カードを編集} identity {ID を編集} sshKey {SSH キーを編集} other {アイテムを編集}}"
+newItemOfType: "{kind, select, login {新規ログイン} secureNote {新規セキュアメモ} card {新規カード} identity {新規 ID} sshKey {新規 SSH キー} bankAccount {新規銀行口座} driversLicense {新規運転免許証} passport {新規パスポート} other {新規アイテム}}"
+editItemOfType: "{kind, select, login {ログインを編集} secureNote {セキュアメモを編集} card {カードを編集} identity {ID を編集} sshKey {SSH キーを編集} bankAccount {銀行口座を編集} driversLicense {運転免許証を編集} passport {パスポートを編集} other {アイテムを編集}}"
 unsavedChanges: 未保存の変更あり
 noChanges: 変更なし
 itemSection: アイテム

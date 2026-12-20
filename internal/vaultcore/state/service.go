@@ -1160,16 +1160,7 @@ func (s *Service) Search(query string, filter SearchFilter) []CipherSummary {
 }
 
 func (s *Service) GetCipher(id string) (*Cipher, error) {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	if s.status != StatusUnlocked {
-		return nil, ErrLocked
-	}
-	c, ok := s.ciphers[id]
-	if !ok {
-		return nil, ErrCipherNotFound
-	}
-	return cloneCipher(c), nil
+	return s.CipherForWrite(id)
 }
 
 // AllCiphers returns copies of every decrypted item for local analysis.
@@ -1217,6 +1208,11 @@ func (s *Service) allCiphersLocked() []*Cipher {
 			if cp.Login != nil {
 				cp.Login.Password = ""
 			}
+			for _, f := range cp.RecordFields() {
+				if f.Secret {
+					*f.Value = ""
+				}
+			}
 			cp.PasswordHistory = nil
 		}
 		out = append(out, cp)
@@ -1260,6 +1256,9 @@ func (s *Service) SaveCipher(ctx context.Context, c *Cipher) (*Cipher, error) {
 		}
 		if err != nil {
 			return nil, err
+		}
+		if c.Type != cur.Type {
+			return nil, ErrInvalidCipherBody
 		}
 		s.noteArchiveEvidence(cur)
 		c.ArchivedDate = cloneTimePtr(cur.ArchivedDate)
@@ -1305,6 +1304,9 @@ func (s *Service) SaveCipher(ctx context.Context, c *Cipher) (*Cipher, error) {
 		return nil, err
 	}
 
+	if encResp.Type != c.Type {
+		return nil, ErrInvalidCipherBody
+	}
 	respKey := key
 	if !sameOrg(encResp.OrganizationID, c.OrganizationID) {
 		if respKey, err = o.itemKey(encResp.OrganizationID); err != nil {
@@ -2015,6 +2017,12 @@ func decryptSyncResponse(resp *api.SyncResponse, userKey *crypto.SymmetricKey) (
 		c, err := decryptCipher(enc, key)
 		if err != nil {
 			if isOrg {
+				continue
+			}
+			if errors.Is(err, ErrInvalidCipherBody) {
+				// Keep the readable header, but never export or edit a partial item.
+				d.ciphers[c.ID] = c
+				d.unreadable = append(d.unreadable, enc.ID)
 				continue
 			}
 			if errors.Is(err, ErrUnsupportedCipherFormat) {

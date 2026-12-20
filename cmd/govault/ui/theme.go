@@ -194,6 +194,12 @@ func paletteFor(name string, t api.CipherType, brand string) emblemPalette {
 		return emblemPalette{0xffc145, 0xe69400}
 	case api.CipherTypeSSHKey:
 		return emblemPalette{0x7d8a9c, 0x4a5568}
+	case api.CipherTypeBankAccount:
+		return emblemPalette{0x29bcab, 0x0b9688}
+	case api.CipherTypeDriversLicense:
+		return emblemPalette{0x56a0f4, 0x3576cf}
+	case api.CipherTypePassport:
+		return emblemPalette{0xb387e5, 0x8860c5}
 	}
 	h := fnv.New32a()
 	_, _ = h.Write([]byte(strings.ToLower(name)))
@@ -219,6 +225,12 @@ func typeGlyph(t api.CipherType) func() *core.SVG {
 		return lucide.StickyNote
 	case api.CipherTypeSSHKey:
 		return lucide.KeyRound
+	case api.CipherTypeBankAccount:
+		return lucide.Landmark
+	case api.CipherTypeDriversLicense:
+		return lucide.CarFront
+	case api.CipherTypePassport:
+		return lucide.BookUser
 	}
 	return nil
 }

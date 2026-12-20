@@ -27,6 +27,44 @@ typeSecureNote: Sichere Notiz
 typeCard: Karte
 typeIdentity: Identität
 typeSSHKey: SSH-Schlüssel
+typeBankAccount: Bankkonto
+typeDriversLicense: Führerschein
+typePassport: Reisepass
+typeBankAccounts: Bankkonten
+typeDriversLicenses: Führerscheine
+typePassports: Reisepässe
+bankName: Bankname
+nameOnAccount: Kontoinhaber
+accountType: Kontoart
+accountNumber: Kontonummer
+routingNumber: Bankleitzahl
+branchNumber: Filialnummer
+pin: PIN
+swiftCode: SWIFT-Code
+iban: IBAN
+bankContactPhone: Telefon der Bank
+givenName: Vorname
+middleName: Zweiter Vorname
+surname: Nachname
+dateOfBirth: Geburtsdatum
+issuingCountry: Ausstellungsland
+issuingState: Bundesland
+issueDate: Ausstellungsdatum
+expirationDate: Ablaufdatum
+issuingAuthority: Ausstellende Behörde
+licenseClass: Führerscheinklasse
+sex: Geschlecht
+birthPlace: Geburtsort
+nationality: Staatsangehörigkeit
+passportType: Passart
+nationalIdentificationNumber: Nationale Identifikationsnummer
+bankTypeChecking: Girokonto
+bankTypeSavings: Sparkonto
+bankTypeCertificateOfDeposit: Einlagenzertifikat
+bankTypeLineOfCredit: Kreditlinie
+bankTypeInvestmentBrokerage: Anlagekonto / Depot
+bankTypeMoneyMarket: Geldmarktkonto
+bankTypeOther: Sonstiges
 typeItem: Eintrag
 typeLogins: Zugangsdaten
 typeCards: Karten
@@ -408,8 +446,8 @@ vaultSynced: Tresor synchronisiert
 
 # Editor
 
-newItemOfType: "{kind, select, login {Neue Zugangsdaten} secureNote {Neue sichere Notiz} card {Neue Karte} identity {Neue Identität} sshKey {Neuer SSH-Schlüssel} other {Neuer Eintrag}}"
-editItemOfType: "{kind, select, login {Zugangsdaten bearbeiten} secureNote {Sichere Notiz bearbeiten} card {Karte bearbeiten} identity {Identität bearbeiten} sshKey {SSH-Schlüssel bearbeiten} other {Eintrag bearbeiten}}"
+newItemOfType: "{kind, select, login {Neue Zugangsdaten} secureNote {Neue sichere Notiz} card {Neue Karte} identity {Neue Identität} sshKey {Neuer SSH-Schlüssel} bankAccount {Neues Bankkonto} driversLicense {Neuer Führerschein} passport {Neuer Reisepass} other {Neuer Eintrag}}"
+editItemOfType: "{kind, select, login {Zugangsdaten bearbeiten} secureNote {Sichere Notiz bearbeiten} card {Karte bearbeiten} identity {Identität bearbeiten} sshKey {SSH-Schlüssel bearbeiten} bankAccount {Bankkonto bearbeiten} driversLicense {Führerschein bearbeiten} passport {Reisepass bearbeiten} other {Eintrag bearbeiten}}"
 unsavedChanges: Ungespeicherte Änderungen
 noChanges: Keine Änderungen
 itemSection: Eintrag

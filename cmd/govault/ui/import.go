@@ -460,7 +460,7 @@ func diffFieldName(cx *core.Scope, f export.DiffField) string {
 	case export.FieldCustomFields:
 		return locales.DiffCustomFields(cx)
 	}
-	return string(f)
+	return recordFieldLabel(cx, string(f))
 }
 
 func ImportView(cx *core.Scope, m *AppModel) core.Node {
