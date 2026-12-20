@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.11 — 2026-12-20
+
+- Manage Bank Account, Driver's License and Passport items (Bitwarden types 6, 7 and 8) in the desktop app and `gv` CLI. All three round-trip through JSON backups (#34, #44).
+- Spot expired cards in the item list and see a weak-password hint in login details (#43).
+
 ## 0.9.10 — 2026-12-20
 
 - Find vault search above the item list, next to a new sort menu button. Keyboard navigation, accessibility labels and the layout in narrow panes are improved (#41, #36).
