@@ -786,41 +786,47 @@ func vaultSplitPanes(cx *core.Scope, m *AppModel, shellW *core.Signal[float32]) 
 	}
 }
 
-func searchField(cx *core.Scope, input base.Input, hint string, onClear func()) core.Node {
+func searchField(cx *core.Scope, m *AppModel) core.Node {
+	const minHintWidth = 280
 	focused := core.NewSignal(cx, false)
-	input.Class = "flex-1 h-full text-[13px] text-gv-fg"
-	input.StyleFunc = func() core.Style {
-		return core.Style{PlaceholderColor: themeColor(cx, "gv-fg3"), CaretColor: themeColor(cx, "gv-accent"), Background: core.Transparent, BorderWidth: 0}
+	hint := cx.KeyLabel("mod+f")
+	input := base.Input{
+		TestID:        "vault-search",
+		Ref:           &m.SearchRef,
+		Placeholder:   locales.SearchVault(cx),
+		NoAutoCorrect: true,
+		Role:          core.RoleSearchField,
+		Value:         m.SearchQuery.Get,
+		OnChange:      m.SetSearchQuery,
+		OnFocus:       func() { focused.Set(true) },
+		OnBlur:        func() { focused.Set(false) },
+		Class:         "flex-1 h-full text-[13px] text-gv-fg",
+		StyleFunc: func() core.Style {
+			return core.Style{PlaceholderColor: themeColor(cx, "gv-fg3"), CaretColor: themeColor(cx, "gv-accent"), Background: core.Transparent, BorderWidth: 0}
+		},
 	}
-	input.OnFocus = func() { focused.Set(true) }
-	input.OnBlur = func() { focused.Set(false) }
-	value := input.Value
 	children := []core.Node{
 		icon(lucide.Search(), 13, "text-gv-fg3"),
 		input,
-	}
-	if hint != "" {
-		children = append(children, core.Show{
-			When: func() bool { return value == nil || value() == "" },
+		core.Show{
+			When: func() bool { return m.ListW.Get() >= minHintWidth && m.SearchQuery.Get() == "" },
 			Then: func(cx *core.Scope) core.Node { return keycap(hint) },
-		})
-	}
-	if onClear != nil {
-		children = append(children, core.Show{
-			When: func() bool { return value != nil && value() != "" },
+		},
+		core.Show{
+			When: func() bool { return m.SearchQuery.Get() != "" },
 			Then: func(cx *core.Scope) core.Node {
 				return ui.Button{
-					TestID:   input.TestID + "-clear",
+					TestID:   "vault-search-clear",
 					Icon:     lucide.CircleX,
 					Label:    locales.ClearSearch(cx),
 					Variant:  ui.ButtonGhost,
 					Side:     20,
 					IconSize: 13,
 					Tint:     func() core.Color { return themeColor(cx, "gv-fg3") },
-					OnPress:  onClear,
+					OnPress:  func() { m.SetSearchQuery("") },
 				}
 			},
-		})
+		},
 	}
 	return core.View{
 		ClassFunc: func() string {
@@ -1081,6 +1087,8 @@ func itemListPane(cx *core.Scope, m *AppModel) core.Node {
 // that chooses its order, which every view and search keeps. The sort
 // is one icon button: its tooltip names the order in effect.
 func listSearchBar(cx *core.Scope, m *AppModel) core.Node {
+	var sortButton core.Ref
+	order := func() string { return listSortLabel(cx, m.Prefs.Get().ListSort) }
 	return core.View{
 		Class: "flex-row items-center gap-2 px-3 pt-2",
 		Children: []core.Node{
@@ -1092,28 +1100,27 @@ func listSearchBar(cx *core.Scope, m *AppModel) core.Node {
 						m.SearchRef.Focus()
 					}
 				},
-				Children: []core.Node{
-					searchField(cx, base.Input{
-						TestID:        "vault-search",
-						Ref:           &m.SearchRef,
-						Placeholder:   locales.SearchVault(cx),
-						NoAutoCorrect: true,
-						Role:          core.RoleSearchField,
-						Value:         m.SearchQuery.Get,
-						OnChange:      m.SetSearchQuery,
-					}, cx.KeyLabel("mod+f"), func() { m.SetSearchQuery("") }),
-				},
+				Children: []core.Node{searchField(cx, m)},
 			},
 			ui.Tooltip{
-				TextFunc:  func() string { return listSortLabel(cx, m.Prefs.Get().ListSort) },
+				TextFunc:  order,
 				Placement: core.PlaceBottom,
 				Trigger: core.View{
+					Ref:    &sortButton,
 					TestID: "vault-sort",
 					Label:  locales.SortItems(cx),
 					Role:   core.RoleButton,
 					Class:  "w-[30px] h-[30px] shrink-0 items-center justify-center rounded-[8px] active:bg-gv-fill-strong",
-					OnPress: func(ev core.PressEvent) {
-						sortMenu(cx, m, ev.PagePosition)
+					StyleFunc: func() core.Style {
+						return core.Style{FocusVisible: ui.FocusRing(cx, -2)}
+					},
+					AccessibilityValue: func() core.AccessibilityValue {
+						return core.AccessibilityValue{Text: order()}
+					},
+					OnPress: func(core.PressEvent) {
+						if b, ok := sortButton.Bounds(); ok {
+							sortMenu(cx, m, core.Point{X: b.Origin.X, Y: b.Origin.Y + b.Size.Height})
+						}
 					},
 					Children: []core.Node{
 						icon(lucide.ArrowUpDown(), 15, "text-gv-fg2"),

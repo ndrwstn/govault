@@ -84,6 +84,9 @@ func TestSortMenuChoosesOrder(t *testing.T) {
 	app, m := startVaultDesktopApp(t, svc)
 
 	before := ids(m.FilteredItems.Items())
+	if got := app.Find("id:vault-sort").Props.Value.Text; got != "Name A–Z" {
+		t.Errorf("initial accessible sort order = %q", got)
+	}
 	app.Press("id:vault-sort")
 	app.Settle()
 
@@ -103,6 +106,9 @@ func TestSortMenuChoosesOrder(t *testing.T) {
 	if got := m.Prefs.Get().ListSort; got != SortNameDesc {
 		t.Fatalf("pref = %q, want %q", got, SortNameDesc)
 	}
+	if got := app.Find("id:vault-sort").Props.Value.Text; got != "Name Z–A" {
+		t.Errorf("accessible sort order after selection = %q", got)
+	}
 	slices.Reverse(before)
 	if after := ids(m.FilteredItems.Items()); !slices.Equal(after, before) {
 		t.Fatalf("list order after choosing Name Z–A = %v, want reversed %v", after, before)
@@ -113,6 +119,52 @@ func TestSortMenuChoosesOrder(t *testing.T) {
 		t.Fatalf("sort menu after choosing Name Z–A = %v, want only Name Z–A checked", app.PopupMenu)
 	}
 	app.ClosePopup()
+}
+
+func TestSortMenuAnchorsBelowButton(t *testing.T) {
+	app, _ := startVaultDesktopApp(t, newMockVaultService(state.StatusUnlocked))
+	app.Key("mod+f")
+	app.Key("tab")
+	app.Settle()
+	button := app.Find("id:vault-sort")
+	if !button.Focused || button.Style.Outline.Width == 0 {
+		t.Error("Tab from search should visibly focus the sort button")
+	}
+	b := button.Bounds()
+	want := core.Point{X: b.Origin.X, Y: b.Origin.Y + b.Size.Height}
+	for _, action := range []string{"enter", "space", "click"} {
+		if action == "click" {
+			app.Press("id:vault-sort")
+		} else {
+			app.Key(action)
+		}
+		app.Settle()
+		if len(app.PopupMenu) == 0 || app.PopupAt != want {
+			t.Errorf("%s: menu at %v, want below button at %v", action, app.PopupAt, want)
+		}
+		app.ClosePopup()
+	}
+}
+
+func TestSearchHintFollowsListWidth(t *testing.T) {
+	app, m := startVaultDesktopApp(t, newMockVaultService(state.StatusUnlocked))
+	hint := "id:vault-list-pane >> text:" + m.Scope.KeyLabel("mod+f")
+	app.Find(hint)
+	app.Post(func() { m.ListW.Set(MinListWidth) })
+	app.Settle()
+	if app.Exists(hint) {
+		t.Error("shortcut hint still visible at minimum list width")
+	}
+	app.Key("mod+f")
+	app.Settle()
+	if !app.Find("id:vault-search").Focused {
+		t.Fatal("hiding the hint disabled the search shortcut")
+	}
+	app.Type("id:vault-search", "Git")
+	app.Press("id:vault-search-clear")
+	app.Post(func() { m.ListW.Set(DefaultListWidth) })
+	app.Settle()
+	app.Find(hint)
 }
 
 // Cmd+F reaches the search field from other routes, where the list
