@@ -163,6 +163,24 @@ func TestSessionExitClearsDialogsAndTheGeneratedPassword(t *testing.T) {
 	}
 }
 
+func TestFolderDialogBlocksDraftSaveShortcut(t *testing.T) {
+	svc := newMockVaultService(state.StatusUnlocked)
+	svc.saveGate = make(chan struct{})
+	defer close(svc.saveGate)
+	app, m, root := startSecurityApp(t, svc, PlatformHooks{})
+	app.Post(func() {
+		m.StartCreateCipher(root)
+		m.MutateDraft(func(d *EditDraft) { d.Name = "Unfinished item" })
+		m.OpenNewFolderModal()
+	})
+	app.WaitFor("id:folder-name-input", 2*time.Second)
+	app.Key("mod+s")
+	app.Settle()
+	if m.EditBusy.Get() {
+		t.Fatal("the folder dialog let the save shortcut reach the background draft")
+	}
+}
+
 func TestLateSaveLeavesANewerDraftAlone(t *testing.T) {
 	svc := newMockVaultService(state.StatusUnlocked)
 	gate := make(chan struct{})

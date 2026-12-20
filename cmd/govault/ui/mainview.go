@@ -95,7 +95,7 @@ func bindMainWindowShortcuts(cx *core.Scope, m *AppModel) {
 		}
 	})
 	cx.OnKeyWith("mod+s", core.KeyOptions{When: core.KeyAlways}, func() {
-		if m.LockState.Get() == state.StatusUnlocked && m.EditMode.Get() {
+		if m.LockState.Get() == state.StatusUnlocked && m.Route.Get() == RouteVault && m.EditMode.Get() {
 			m.SaveDraft(cx)
 		}
 	})
@@ -139,7 +139,7 @@ func bindMainWindowShortcuts(cx *core.Scope, m *AppModel) {
 			}
 		})
 	})
-	cx.OnKeyWith("mod+l", core.KeyOptions{When: core.KeyAlways}, func() {
+	cx.OnKeyWith("mod+l", core.KeyOptions{When: core.KeyAlways, OverModals: true}, func() {
 		if m.LockState.Get() == state.StatusUnlocked {
 			m.Lock()
 		}

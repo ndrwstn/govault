@@ -17,7 +17,7 @@
   <a href="https://github.com/delip/declauded"><img src="https://raw.githubusercontent.com/delip/declauded/main/declauded.svg" alt="declauded"></a>
 </p>
 
-<p align="center">Built with <a href="https://nsgo.dev">NSGo v0.5.0</a>.</p>
+<p align="center">Built with <a href="https://nsgo.dev">NSGo v0.7.0</a>.</p>
 
 <p align="center">
   <picture>

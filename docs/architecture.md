@@ -135,7 +135,7 @@ See [`ui-and-state-machine.md`](ui-and-state-machine.md) for complete wireframes
 
 - **Main Window (`desktop.OpenWindow`)**: resizable 3-pane layout (sidebar, virtualized item list, detail/editor) with draggable dividers whose widths persist. The sidebar shows categories, folders and, when the vault has any, a collapsible Collections section.
 - **Optional menu bar icon (`desktop.NewTray`)**: on by default; closing the main window keeps the app alive in the menu bar. With the icon off, the Dock icon stays visible; menu-bar-only mode uses `desktop.SetDockVisible(false)`.
-- **In-app updates**: NSGo's Sparkle-style updater reads a signed (Ed25519) appcast from the GitHub release and installs updates automatically.
+- **In-app updates**: NSGo checks the GitHub release's Ed25519-signed `nsgo-update.yaml` automatically. It verifies the selected package against the manifest and offers to install it where the installation permits self-updates.
 - **macOS Concealed Clipboard**: Dedicated zero-CGO `clipboard_darwin.go` helper via `purego/objc` setting `org.nspasteboard.ConcealedType` and `org.nspasteboard.TransientType` and checking `NSPasteboard.changeCount` before auto-clearing.
 - **CPU & Memory Safeguards**: Visibility-gated 1s TOTP ticker (stopped when hidden/locked/non-TOTP), single `time.AfterFunc` idle lock timer, and `debug.FreeOSMemory()` post-Argon2id.
 

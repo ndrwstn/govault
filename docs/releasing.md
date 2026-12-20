@@ -14,13 +14,32 @@ scripts/build-release.sh -target linux_x64 -installers -output /tmp/out
 | macOS app and DMG | `GoVault.app/Contents/MacOS/gv`, signed with the app's identity and the identifier `dev.txchen.govault.gv` before the app (with the hardened runtime and a timestamp when notarizing), so the app's signature seals it |
 | `.deb`, pacman | `/opt/govault/gv` and a package-owned `/usr/bin/gv` link |
 | AppImage | `gv` at the image root, which `scripts/install-linux.sh` extracts |
-| Windows installer | `gv.exe` in the installation folder, signed with the app; `windows.path` puts the folder on the user's Path when it is not there yet and records the folder it added (`NsgoPathAddedDir` in the uninstall key); an upgrade into another folder removes the recorded one first, and the uninstaller removes only the recorded folder, never an entry that was on Path before |
+| Windows installer | `gv.exe` in the installation folder, signed with the app when Authenticode is configured; `windows.path` puts the folder on the user's Path when it is not there yet and records the folder it added (`NsgoPathAddedDir` in the uninstall key); an upgrade into another folder removes the recorded one first, and the uninstaller removes only the recorded folder, never an entry that was on Path before |
 
-Store builds leave `gv` out. Sign `checksums.txt` afterwards with `scripts/sign-checksums.sh` as before.
+Store builds leave `gv` out.
 
 `linux.share` in `nsgo.yaml` is `cmd/govault/linux/share`, which the `.deb` and pacman packages install at `/usr/share` and the AppImage at its `usr/share`. It holds the AppStream metadata, `metainfo/dev.txchen.govault.metainfo.xml`, which replaces the one NSGo would generate; add each release to its `<releases>` when the version is bumped. NSGo writes the desktop entry itself (`/usr/share/applications` in the packages, the AppDir root in the AppImage), so `linux/share` must not hold one: a file NSGo writes too fails the build.
 
-macOS has two targets, `macos_arm64` (Apple silicon) and `macos_x64` (Intel), each with its own DMG (`govault-<version>-macos-arm64.dmg`, `govault-<version>-macos-x64.dmg`) and its own update feed (`appcast-macos_arm64.xml`, `appcast-macos_x64.xml`); upload both DMGs and both feeds. The app is not universal.
+## Signed updates
+
+Build all six targets into a clean output directory with the existing Ed25519 seed in `NSGO_UPDATES_KEY` (base64, matching `updates.key`). For a release, use the same Developer ID team as before and notarize both Mac DMGs. From the repository root, after updating the version:
+
+```sh
+scripts/build-release.sh -installers -sign "$DEVELOPER_ID" -notarize "$NOTARY_PROFILE"
+go tool nsgo publish preflight updates -installers -previous-build 0.9.7 ./cmd/govault
+cat dist/releases/*.sha256 > dist/releases/checksums.txt
+scripts/sign-checksums.sh dist/releases/checksums.txt
+```
+
+Use the last shipped version for `-previous-build`. Preflight is offline; stop if it fails. NSGo writes individual checksum files, not the signed list that `scripts/install-linux.sh` requires. The list uses GoVault's separate SSH release key.
+
+Upload the installers, `nsgo-update.yaml`, all six `appcast-<target>.xml` files, their `.sha256` files, any external `nsgo-update-notes-*.md` files, and both `checksums.txt` and `checksums.txt.sig` together before making the GitHub release latest. Keep the filenames: the signed manifest lists packages by relative URL. macOS has separate Apple silicon and Intel DMGs, not a universal app.
+
+Keep `updates.legacy_appcasts` enabled (the default) while supporting upgrades from GoVault 0.9.7 and earlier. Those apps fetch their target's XML, not the manifest. This also keeps `SUPublicEDKey` in the new Mac bundle so Sparkle accepts the upgrade. NSGo no longer bundles Sparkle or WinSparkle. Build with the key present: `nsgo sign updates` can sign or merge manifests but does not recreate missing appcasts.
+
+NSGo marks direct Debian and Arch releases with `NSGo-Channel: direct` and `xdata = nsgo-channel=direct` respectively. `scripts/install-linux.sh` installs those packages unchanged. Unmarked packages and older pacman versions that cannot report the marker stay package-managed. A writable AppImage can replace itself; a read-only one offers the release page.
+
+## Package checks
 
 Check a build, for each macOS target (`<arch>` is `macos_arm64` or `macos_x64`):
 
@@ -32,8 +51,9 @@ arch -x86_64 dist/GoVault-<version>-macos_x64/GoVault.app/Contents/MacOS/gv --ve
 dist/GoVault-<version>-macos_arm64/GoVault.app/Contents/MacOS/gv --version     # nsgo.yaml's version
 bsdtar -tvf dist/releases/govault-<version>-linux-x64.pkg.tar.gz | grep -E 'gv|metainfo'   # opt/govault/gv, usr/bin/gv, usr/share/metainfo/dev.txchen.govault.metainfo.xml
 appstreamcli validate --no-net cmd/govault/linux/share/metainfo/dev.txchen.govault.metainfo.xml
-grep -n 'gv.exe\|UserPath\|NsgoPathAddedDir' dist/GoVault-<version>-windows_x64/GoVault.nsi
 ```
+
+On Windows, upgrade an existing installation with the new `-setup.exe`. Check that `gv --version` works in a new shell, the install folder appears only once on Path and the old `WinSparkle.dll` is gone. NSGo's setup no longer generates an NSIS script.
 
 ## Homebrew cask
 

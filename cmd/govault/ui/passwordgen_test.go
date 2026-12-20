@@ -75,6 +75,20 @@ func TestPasswordGeneratorCancelKeepsTheDraft(t *testing.T) {
 	}
 }
 
+func TestLockShortcutWhileGeneratingPassword(t *testing.T) {
+	app, m, root := startSecurityApp(t, newMockVaultService(state.StatusUnlocked), PlatformHooks{})
+	app.Post(func() {
+		m.StartCreateCipher(root)
+		m.OpenPasswordGenerator()
+	})
+	app.WaitFor("id:password-generator-dialog", 2*time.Second)
+	app.Key("mod+l")
+	app.Settle()
+	if m.LockState.Get() != state.StatusLocked || m.PasswordGenOpen.Get() || m.GenResult.Get() != "" {
+		t.Fatal("the lock shortcut did not lock the vault and clear the password generator")
+	}
+}
+
 func TestPasswordGeneratorEndsWithTheDraft(t *testing.T) {
 	svc := newMockVaultService(state.StatusUnlocked)
 	app, m, root := startSecurityApp(t, svc, PlatformHooks{})

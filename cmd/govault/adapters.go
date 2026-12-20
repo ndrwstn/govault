@@ -63,7 +63,7 @@ func NewClipboardAdapter(scope *core.Scope) *ClipboardAdapter {
 		concealed: NewConcealedClipboard(),
 		post:      scope.Post,
 		read:      scope.ReadClipboard,
-		write:     scope.SetClipboard,
+		write:     func(text string) { scope.SetClipboard(text) },
 		later:     func(f func()) { time.AfterFunc(time.Second, f) },
 	}
 }

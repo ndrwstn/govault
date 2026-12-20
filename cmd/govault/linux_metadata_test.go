@@ -32,7 +32,7 @@ func TestLinuxAppStreamMetadata(t *testing.T) {
 	if err := xml.Unmarshal(data, &c); err != nil {
 		t.Fatal(err)
 	}
-	if c.ID != appID || c.Launchable != appID+".desktop" || c.License != "MIT" || len(c.Screenshots) == 0 || len(c.Releases) == 0 {
+	if c.ID != appID || c.Launchable != appID+".desktop" || c.License != "LicenseRef-MITNC-1.0" || len(c.Screenshots) == 0 || len(c.Releases) == 0 {
 		t.Fatalf("metadata = %+v", c)
 	}
 	for _, r := range c.Releases {

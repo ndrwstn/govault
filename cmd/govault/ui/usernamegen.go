@@ -133,6 +133,7 @@ func usernameGeneratorDialog(cx *core.Scope, m *AppModel) core.Node {
 		OnConfirm: m.UseGeneratedUsername,
 		Title:     locales.GenerateUsername(cx),
 		Children: []core.Node{
+			generatorSaveShortcut(cx, m),
 			card(core.View{
 				Class: "flex-row items-center gap-2 pl-4 pr-2 py-3 min-h-[56px]",
 				Children: []core.Node{

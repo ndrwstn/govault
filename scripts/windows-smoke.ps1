@@ -4,6 +4,11 @@ using System;
 using System.Runtime.InteropServices;
 public static class Window {
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern bool PostMessageW(IntPtr h, uint msg, IntPtr wParam, IntPtr lParam);
+    public static bool ScrollDown(IntPtr h, int x, int y) {
+        const uint WM_MOUSEWHEEL = 0x020A;
+        return PostMessageW(h, WM_MOUSEWHEEL, (IntPtr)(-20 * 120 << 16), (IntPtr)((y << 16) | x));
+    }
     [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int width, int height, bool repaint);
 }
 '@
@@ -31,13 +36,18 @@ try {
         Start-Sleep -Milliseconds 500
     }
     if ($p.HasExited) { throw 'Demo exited during repaint' }
-    # Locate the actual Settings switch via UI Automation. Turning off the
-    # tray makes closing the last window quit instead of running in background.
     Add-Type -AssemblyName UIAutomationClient
     $root = [System.Windows.Automation.AutomationElement]::FromHandle($window)
     $byId = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'settings-show-tray')
-    $tray = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $byId)
+    # NSGo can omit offscreen rows from UI Automation until scrolling finishes.
+    if (![Window]::ScrollDown($window, 700, 350)) { throw 'Could not scroll Settings' }
+    $deadline = [DateTime]::UtcNow.AddSeconds(5)
+    do {
+        Start-Sleep -Milliseconds 100
+        $tray = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $byId)
+    } until ($tray -or [DateTime]::UtcNow -ge $deadline)
     if (!$tray) { throw 'Settings tray switch not found after Ctrl+comma' }
+    # Turning off the tray makes closing the last window quit.
     $toggle = $tray.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern)
     if ($toggle.Current.ToggleState -eq 'On') { $toggle.Toggle() }
     Start-Sleep -Milliseconds 500

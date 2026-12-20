@@ -330,6 +330,17 @@ func passphraseOptionsView(m *AppModel) core.Node {
 	}
 }
 
+func generatorSaveShortcut(cx *core.Scope, m *AppModel) core.Node {
+	return core.Func(func(dialog *core.Scope) core.Node {
+		dialog.OnKeyWith("mod+s", core.KeyOptions{When: core.KeyAlways}, func() {
+			if m.Route.Get() == RouteVault && m.EditMode.Get() {
+				m.SaveDraft(cx)
+			}
+		})
+		return nil
+	})
+}
+
 // passwordGeneratorDialog is the editor's password generator: the
 // Generator's output and choices, with a button that puts the secret in
 // the draft.
@@ -357,6 +368,7 @@ func passwordGeneratorDialog(cx *core.Scope, m *AppModel) core.Node {
 		OnConfirm: m.UseGeneratedPassword,
 		Title:     locales.GeneratePassword(cx),
 		Children: []core.Node{
+			generatorSaveShortcut(cx, m),
 			core.Scroll{
 				TestID: "password-generator-options",
 				Style:  core.Style{FlexShrink: core.Shrink(1)},
