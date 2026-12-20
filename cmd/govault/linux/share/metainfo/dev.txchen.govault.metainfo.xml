@@ -63,6 +63,11 @@
     <display_length compare="ge">768</display_length>
   </requires>
   <releases>
+    <release version="0.9.10" date="2026-12-20">
+      <description>
+        <p>Search and sort your vault above the item list. Drag one or more items onto a folder in the sidebar to move them.</p>
+      </description>
+    </release>
     <release version="0.9.9" date="2026-12-20">
       <description>
         <p>Choose how each URI matches in the login editor. Review Bitwarden CSV imports before creating new items. GoVault validates the CSV and never overwrites existing items.</p>

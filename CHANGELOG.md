@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.10 — 2026-12-20
+
+- Find vault search above the item list, next to a new sort menu button. Keyboard navigation, accessibility labels and the layout in narrow panes are improved (#41, #36).
+- Drag one item or a selection onto a sidebar folder to move it. Cancelling a drag leaves items in place, and touch scrolling no longer starts a drag (#42, #37).
+
 ## 0.9.9 — 2026-12-20
 
 - Set match detection separately for each URI in the login editor (#48, #47).
