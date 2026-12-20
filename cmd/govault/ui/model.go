@@ -516,16 +516,12 @@ type AppModel struct {
 	BulkBusy                        *core.Signal[bool]
 	BulkDialog                      *core.Signal[*BulkDialog]
 	BulkFolder                      *core.Signal[string]
-	// FolderDrop is the sidebar folder a drag of list items is over, if any.
-	FolderDrop *core.Signal[folderDropState]
-	// DraggingItems is set while a drag of list items is in flight, so the
-	// list shortcuts stay out of it. CancelItemDrag cancels it: the row
-	// sources unmount, which ends the drag without dropping.
-	DraggingItems  *core.Signal[bool]
-	CancelItemDrag *core.Signal[bool]
-	ActiveCipher   *core.Signal[*state.Cipher]
-	RevealPW       *core.Signal[bool]
-	RevealCard     *core.Signal[bool]
+	itemDrag                        *core.Signal[*folderDrag]
+	folderDrop                      *core.Signal[folderDropState]
+	folderTargets                   map[*core.Ref]string
+	ActiveCipher                    *core.Signal[*state.Cipher]
+	RevealPW                        *core.Signal[bool]
+	RevealCard                      *core.Signal[bool]
 	// TOTPRevealedID is the item whose protected TOTP code was revealed.
 	TOTPRevealedID *core.Signal[string]
 
@@ -778,9 +774,14 @@ func NewAppModel(app *core.Scope, coreSvc state.VaultService, hooks PlatformHook
 	m.BulkBusy = core.NewSignal(app, false)
 	m.BulkDialog = core.NewSignal[*BulkDialog](app, nil)
 	m.BulkFolder = core.NewSignal(app, "")
-	m.FolderDrop = core.NewSignal(app, folderDropState{})
-	m.DraggingItems = core.NewSignal(app, false)
-	m.CancelItemDrag = core.NewSignal(app, false)
+	m.itemDrag = core.NewSignal[*folderDrag](app, nil)
+	m.folderDrop = core.NewSignal(app, folderDropState{})
+	m.folderTargets = make(map[*core.Ref]string)
+	app.Effect(func() {
+		if !m.canDragItems() {
+			m.cancelItemDrag()
+		}
+	})
 	// The list shows the item SelectedID opens, however it was opened; a
 	// selection of several leaves SelectedID empty and stays.
 	app.Effect(func() {
@@ -2281,6 +2282,7 @@ func (m *AppModel) forgetAccount() {
 // clearUnlockedUI removes everything the unlocked vault put on screen or in
 // memory: drafts, dialogs, revealed secrets, backups and lists.
 func (m *AppModel) clearUnlockedUI() {
+	m.cancelItemDrag()
 	if m.SyncState.Get() == SyncInProgress {
 		m.SyncState.Set(SyncIdle)
 	}
@@ -2482,6 +2484,7 @@ func (m *AppModel) syncNow(silent, retryDeferred bool) {
 }
 
 func (m *AppModel) RefreshVaultData() {
+	m.cancelItemDrag()
 	if m.LockState.Get() != state.StatusUnlocked {
 		return
 	}

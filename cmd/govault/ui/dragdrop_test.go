@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"fmt"
 	"testing"
 	"time"
 
@@ -61,24 +62,23 @@ func TestDragUnselectedItemToNoFolder(t *testing.T) {
 	dragSetup(t, app, m, svc, map[string]string{"c-alpha": "f-personal", "c-charlie": "f-work"})
 
 	app.Press(row("Alpha"))
+	app.PressWith(row("Bravo"), core.Modifiers{Platform: true})
 	app.DragTo(row("Charlie"), "id:sidebar-no-folder")
 
-	app.WaitUntil(2*time.Second, func() bool { return cipherFolder(svc, "c-charlie") == "" && svc.ciphers["c-charlie"].FolderID == nil })
+	app.WaitUntil(2*time.Second, func() bool { return !m.BulkBusy.Get() })
+	svc.mu.RLock()
+	unfiled := svc.ciphers["c-charlie"].FolderID == nil
+	svc.mu.RUnlock()
+	if !unfiled {
+		t.Fatal("Charlie still has a folder")
+	}
 	if got := cipherFolder(svc, "c-alpha"); got != "f-personal" {
 		t.Fatalf("Alpha folder = %q, want f-personal untouched", got)
 	}
 	app.WaitUntil(2*time.Second, func() bool { return m.ListSelection.Len() == 0 })
 }
 
-// Over an accepting folder the row lights and the preview follows; Escape
-// cancels the drag without moving anything or clearing the highlight.
-func TestDragHighlightPreviewAndEscape(t *testing.T) {
-	app, m, svc := selectionApp(t)
-	dragSetup(t, app, m, svc, map[string]string{"c-charlie": "f-work"})
-	app.Press(row("Bravo")) // a selection the cancelled drag must not disturb via Esc
-	app.PressWith(row("Alpha"), core.Modifiers{Platform: true})
-
-	// Page-space centers, walking the frame origins up the tree.
+func dragPoint(src, dst *nsgotest.View) core.Point {
 	pageOrigin := func(v *nsgotest.View) (core.Points, core.Points) {
 		x, y := v.Frame.Origin.X, v.Frame.Origin.Y
 		for p := v.Parent; p != nil; p = p.Parent {
@@ -87,39 +87,152 @@ func TestDragHighlightPreviewAndEscape(t *testing.T) {
 		}
 		return x, y
 	}
-	src := app.Find(row("Alpha"))
-	dst := app.Find(folderRowSel("Work"))
 	sx, sy := pageOrigin(src)
 	dx, dy := pageOrigin(dst)
-	finger := app.Touch(row("Alpha"), core.Point{X: src.Frame.Size.Width / 2, Y: src.Frame.Size.Height / 2})
-	finger.Move(core.Point{
-		X: dx + dst.Frame.Size.Width/2 - sx,
-		Y: dy + dst.Frame.Size.Height/2 - sy,
-	})
+	return core.Point{X: dx + dst.Frame.Size.Width/2 - sx, Y: dy + dst.Frame.Size.Height/2 - sy}
+}
+
+func holdOverWork(t *testing.T, app *nsgotest.App, m *AppModel) *nsgotest.Finger {
+	t.Helper()
+	src := app.Find(row("Alpha"))
+	start := dragPoint(src, src)
+	finger := app.Touch(row("Alpha"), start)
+	finger.Move(core.Point{X: start.X - 12, Y: start.Y})
+	finger.Move(dragPoint(src, app.Find(folderRowSel("Work"))))
 	if !app.Exists("id:vault-drag-preview") {
 		t.Fatal("drag shows no preview")
 	}
-	if got := m.FolderDrop.Get(); got != (folderDropState{active: true, folderID: "f-work"}) {
-		t.Fatalf("drop highlight = %+v, want Work active", got)
+	if !m.folderDropHighlighted("f-work") {
+		t.Fatalf("drop highlight = %+v, want Work active", m.folderDrop.Get())
 	}
-	if !m.DraggingItems.Get() {
-		t.Fatal("drag in flight not marked")
-	}
+	return finger
+}
 
-	app.Key("escape")
-	finger.Lift()
-	if got := cipherFolder(svc, "c-alpha"); got != "" {
-		t.Fatalf("Alpha folder = %q after Escape, want untouched", got)
+func assertDragCleared(t *testing.T, app *nsgotest.App, m *AppModel) {
+	t.Helper()
+	if m.itemDrag.Get() != nil || m.folderDrop.Get().ref != nil || app.Exists("id:vault-drag-preview") {
+		t.Fatal("drag, highlight or preview survived cancellation")
 	}
-	if m.FolderDrop.Get().active {
-		t.Fatal("drop highlight survived the cancelled drag")
+}
+
+func assertNoMove(t *testing.T, app *nsgotest.App, m *AppModel, svc *mockVaultService) {
+	t.Helper()
+	app.WaitUntil(2*time.Second, func() bool { return !m.BulkBusy.Get() })
+	svc.mu.RLock()
+	defer svc.mu.RUnlock()
+	if svc.moveCalls != 0 {
+		t.Fatalf("MoveCiphers called %d times, want none", svc.moveCalls)
 	}
-	if m.DraggingItems.Get() {
-		t.Fatal("dragging flag survived the cancelled drag")
+}
+
+func TestDragInterrupted(t *testing.T) {
+	for _, reason := range []string{"escape", "removed source", "removed target", "sidebar scroll", "blur", "edit", "lock", "offline", "cancel"} {
+		t.Run(reason, func(t *testing.T) {
+			app, m, svc := selectionApp(t)
+			if reason == "sidebar scroll" {
+				svc.mu.Lock()
+				for i := range 40 {
+					svc.folders = append(svc.folders, state.Folder{ID: fmt.Sprint(i), Name: fmt.Sprintf("Parent/%d", i)})
+				}
+				svc.mu.Unlock()
+			}
+			dragSetup(t, app, m, svc, nil)
+			app.Press(row("Alpha"))
+			if reason == "escape" || reason == "removed source" {
+				app.PressWith(row("Bravo"), core.Modifiers{Platform: true})
+			}
+			if reason == "blur" {
+				// Headless Touch and MouseDown report separate input streams.
+				app.MouseDown(row("Alpha"), core.MouseButtonLeft)
+			}
+			finger := holdOverWork(t, app, m)
+			switch reason {
+			case "escape":
+				app.Key("escape")
+				if len(selected(m)) != 2 {
+					t.Fatal("Escape cleared the selection")
+				}
+			case "removed source":
+				now := time.Now()
+				svc.mu.Lock()
+				svc.ciphers["c-alpha"].DeletedDate = &now
+				svc.mu.Unlock()
+				app.Post(m.RefreshVaultData)
+				app.Settle()
+				assertDragCleared(t, app, m)
+				app.Key("escape")
+			case "removed target":
+				svc.mu.Lock()
+				svc.folders = svc.folders[1:]
+				svc.mu.Unlock()
+				app.Post(m.RefreshVaultData)
+			case "sidebar scroll":
+				app.Scroll("id:vault-sidebar", 29)
+			case "blur":
+				app.BlurWindow()
+			case "edit":
+				app.Key("mod+e")
+				if !m.EditMode.Get() {
+					t.Fatal("editor did not open")
+				}
+			case "lock":
+				app.Key("mod+l")
+				if m.LockState.Get() != state.StatusLocked {
+					t.Fatal("vault did not lock")
+				}
+			case "offline":
+				app.Post(func() { m.SyncState.Set(SyncOffline) })
+			case "cancel":
+				finger.Cancel()
+			}
+			app.Settle()
+			assertDragCleared(t, app, m)
+			if reason != "cancel" {
+				finger.Lift()
+			}
+			assertNoMove(t, app, m, svc)
+		})
 	}
-	if got := selected(m); len(got) != 2 {
-		t.Fatalf("selection after Escape = %v, want both items kept", got)
+}
+
+func TestDragVerticalSwipeScrollsList(t *testing.T) {
+	for _, offline := range []bool{false, true} {
+		t.Run(fmt.Sprintf("offline=%t", offline), func(t *testing.T) {
+			app, m, svc := selectionApp(t)
+			svc.mu.Lock()
+			for i := range 50 {
+				id := fmt.Sprintf("ZZ%03d", i)
+				svc.ciphers[id] = &state.Cipher{ID: id, Name: id}
+				svc.order = append(svc.order, id)
+			}
+			svc.mu.Unlock()
+			app.Post(func() {
+				m.RefreshVaultData()
+				if offline {
+					m.SyncState.Set(SyncOffline)
+				}
+			})
+			app.WaitFor(row("ZZ003"), 2*time.Second)
+			f := app.Touch(row("ZZ003"), core.Point{X: 20, Y: 8})
+			for _, y := range []core.Points{4, 0, -10, -50, -100} {
+				f.Move(core.Point{X: 20, Y: y})
+				assertDragCleared(t, app, m)
+			}
+			f.Lift()
+			if m.itemListOffset.Y <= 0 {
+				t.Fatal("vertical swipe did not scroll the item list")
+			}
+		})
 	}
+}
+
+func TestDragReleaseOutsideHighlight(t *testing.T) {
+	app, m, svc := selectionApp(t)
+	dragSetup(t, app, m, svc, nil)
+	finger := holdOverWork(t, app, m)
+	finger.LiftAt(dragPoint(app.Find(row("Alpha")), app.Find(folderRowSel("Personal"))))
+	assertDragCleared(t, app, m)
+	assertNoMove(t, app, m, svc)
 }
 
 // A movement below the drag threshold is an ordinary press, and dropping
@@ -132,6 +245,7 @@ func TestDragShortPressAndAlreadyInFolder(t *testing.T) {
 	app.WaitUntil(2*time.Second, func() bool { return m.SelectedID.Get() == "c-alpha" })
 
 	app.DragTo(row("Alpha"), folderRowSel("Work"))
+	assertNoMove(t, app, m, svc)
 	if got := selected(m); len(got) != 1 || got[0] != "c-alpha" {
 		t.Fatalf("selection after a no-op drop = %v, want Alpha kept", got)
 	}
@@ -156,9 +270,7 @@ func TestDragFromTrashDoesNotMove(t *testing.T) {
 	app.WaitFor(row("Alpha"), 2*time.Second)
 
 	app.DragTo(row("Alpha"), folderRowSel("Work"))
-	if got := cipherFolder(svc, "c-alpha"); got != "" {
-		t.Fatalf("trashed Alpha folder = %q, want untouched", got)
-	}
+	assertNoMove(t, app, m, svc)
 }
 
 // Offline the selection can be inspected, not dragged onto a folder.
@@ -168,7 +280,5 @@ func TestDragOfflineDoesNotMove(t *testing.T) {
 	app.Post(func() { m.SyncState.Set(SyncOffline) })
 
 	app.DragTo(row("Alpha"), folderRowSel("Work"))
-	if got := cipherFolder(svc, "c-alpha"); got != "" {
-		t.Fatalf("offline Alpha folder = %q, want untouched", got)
-	}
+	assertNoMove(t, app, m, svc)
 }

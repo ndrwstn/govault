@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"github.com/nsgo-dev/nsgo/base"
-	"github.com/nsgo-dev/nsgo/base/dragdrop"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/desktop"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
@@ -22,9 +21,8 @@ func UnlockedShellView(cx *core.Scope, m *AppModel) core.Node {
 		m.SidebarW.Set(sw)
 		m.ListW.Set(lw)
 	}
-	// One drag area for the shell: list rows are drag sources and sidebar
-	// folders are their targets.
-	return dragdrop.Area{Children: []core.Node{core.View{
+	cx.Cleanup(m.cancelItemDrag)
+	return core.View{
 		TestID: "vault-shell",
 		Class:  "flex-1 flex-row bg-gv-list",
 		OnLayout: func(b core.Bounds) {
@@ -32,6 +30,7 @@ func UnlockedShellView(cx *core.Scope, m *AppModel) core.Node {
 			clamp()
 		},
 		Children: []core.Node{
+			core.Dynamic(m.dragOverlay),
 			sidebarView(cx, m),
 			paneHandle(cx, "sidebar-resize", m.SidebarW, func(w float32) (float32, float32) {
 				sw, _ := ClampPaneWidths(w, m.ListW.Get(), shellW.Get())
@@ -90,7 +89,7 @@ func UnlockedShellView(cx *core.Scope, m *AppModel) core.Node {
 				},
 			},
 		},
-	}}}
+	}
 }
 
 func (m *AppModel) filterTitle() string {
@@ -319,7 +318,8 @@ func sidebarView(cx *core.Scope, m *AppModel) core.Node {
 				},
 			},
 			core.Scroll{
-				Class: "flex-1 px-2.5 pb-3",
+				Class:    "flex-1 px-2.5 pb-3",
+				OnScroll: func(core.ScrollEvent) { m.cancelItemDrag() },
 				Children: []core.Node{
 					sidebarHeader(locales.Categories(cx), nil),
 					sidebarRow(m, typeEntry("sidebar-type-login", typePluralLabel(cx, api.CipherTypeLogin), api.CipherTypeLogin, lucide.Globe, 0x0a84ff, func(c VaultCounts) int { return c.Login })),
@@ -945,7 +945,8 @@ func trackListScroll(list base.List, m *AppModel) core.Node {
 			}
 		}
 		rows.OnScroll = func(e core.ScrollEvent) {
-			if !e.Stale {
+			if !e.Stale && e.Offset != m.itemListOffset {
+				m.cancelItemDrag()
 				m.itemListOffset = e.Offset
 			}
 		}
@@ -957,7 +958,13 @@ func trackListScroll(list base.List, m *AppModel) core.Node {
 func itemListPane(cx *core.Scope, m *AppModel) core.Node {
 	return core.View{
 		TestID: "vault-list-pane",
-		Class:  "bg-gv-list",
+		OnMouseUp: func(e core.MouseButtonEvent) {
+			// NSGo releases a held mouse button with zero clicks on window blur.
+			if e.Button == core.MouseButtonLeft && e.Clicks == 0 {
+				m.cancelItemDrag()
+			}
+		},
+		Class: "bg-gv-list",
 		StyleFunc: func() core.Style {
 			return core.Style{Width: core.Pt(core.Points(m.ListW.Get())), FlexShrink: core.NoShrink}
 		},
@@ -1100,32 +1107,8 @@ func itemListPane(cx *core.Scope, m *AppModel) core.Node {
 							},
 						},
 					}
-					source := dragdrop.Source{
-						View: rowView,
-						Data: func() any {
-							it, ok := itemAt()
-							if !ok {
-								return nil
-							}
-							return m.itemDragData(it.ID, it)
-						},
-						Preview: func(data any) core.Node { return m.dragPreview(data) },
-						OnStart: func(any) { m.DraggingItems.Set(true) },
-						OnEnd: func(dragdrop.Result) {
-							m.DraggingItems.Set(false)
-							m.CancelItemDrag.Set(false)
-						},
-					}
-					// CancelItemDrag unmounts the sources, which ends a drag
-					// without dropping; the plain row stands in meanwhile.
-					return core.View{
-						Class: "px-2",
-						Children: []core.Node{core.Show{
-							When: func() bool { return !m.CancelItemDrag.Get() },
-							Then: func(*core.Scope) core.Node { return source },
-							Else: func(*core.Scope) core.Node { return rowView },
-						}},
-					}
+					rowView.OnTouch = func(e core.TouchEvent) { m.itemTouch(e, itemAt) }
+					return core.View{Class: "px-2", Children: []core.Node{rowView}}
 				},
 			}, m)}},
 		},

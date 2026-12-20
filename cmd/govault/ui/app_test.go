@@ -53,6 +53,7 @@ type mockVaultService struct {
 	// failed local copy, as state.Service does when the snapshot write fails.
 	localCopyFails bool
 	creates        int
+	moveCalls      int
 
 	syncErrs  []error
 	syncCalls int
@@ -452,6 +453,7 @@ func (m *mockVaultService) RestoreCipher(_ context.Context, id string) error {
 func (m *mockVaultService) MoveCiphers(_ context.Context, ids []string, folderID *string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	m.moveCalls++
 	for _, id := range ids {
 		if c, ok := m.ciphers[id]; ok {
 			c.FolderID = folderID
