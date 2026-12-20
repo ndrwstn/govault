@@ -60,6 +60,11 @@
     <display_length compare="ge">768</display_length>
   </requires>
   <releases>
+    <release version="0.9.12" date="2026-12-20">
+      <description>
+        <p>Jump to the first search result with Down or Enter. Use native save dialogs, keep copied secrets out of clipboard history on supported desktops and mask document numbers in Identity items.</p>
+      </description>
+    </release>
     <release version="0.9.11" date="2026-12-20">
       <description>
         <p>Manage bank accounts, driver's licenses and passports. Spot expired cards in the item list and weak passwords in login details.</p>

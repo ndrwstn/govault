@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.12 — 2026-12-20
+
+- Press Escape to dismiss a dropdown, clear search or return from an empty search to the list. Down or Enter selects the first result. These shortcuts leave IME composition alone.
+- Delete acts only on visible items, Copy prefers selected text, and Back and Forward scroll the selection into view. Fixed dialog validation and focus in the editor and sign-in screen. Identity items now mask passport and driver's license numbers.
+- NSGo v0.7.0 brings native save dialogs (`ChooseSaveDestination`) to macOS, Windows and Linux. Copied secrets expire automatically and stay out of Windows clipboard history (Win+V) and cloud sync. Linux asks managers such as KDE Klipper not to save them. macOS keeps the concealed, host-only pasteboard.
+- Restricted access to encrypted vault cache snapshots with Windows DACLs. Split large UI and state files, consolidated 2FA, snapshot and UUID helpers, cleared all NSGo localization warnings and refreshed the docs.
+
 ## 0.9.11 — 2026-12-20
 
 - Manage Bank Account, Driver's License and Passport items (Bitwarden types 6, 7 and 8) in the desktop app and `gv` CLI. All three round-trip through JSON backups (#34, #44).
