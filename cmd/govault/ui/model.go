@@ -863,7 +863,7 @@ func NewAppModel(app *core.Scope, coreSvc state.VaultService, hooks PlatformHook
 func cipherSummaryEqual(a, b state.CipherSummary) bool {
 	if a.ID != b.ID || a.Type != b.Type || a.Favorite != b.Favorite || a.Deleted != b.Deleted ||
 		a.Name != b.Name || a.Subtitle != b.Subtitle || a.HasTOTP != b.HasTOTP || a.Reprompt != b.Reprompt ||
-		!slices.Equal(a.URIs, b.URIs) {
+		a.CardExpired != b.CardExpired || a.HasPasskey != b.HasPasskey || !slices.Equal(a.URIs, b.URIs) {
 		return false
 	}
 	if a.FolderID == nil && b.FolderID == nil {

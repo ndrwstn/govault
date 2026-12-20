@@ -364,6 +364,8 @@ func (m *mockVaultService) Search(query string, filter state.SearchFilter) []sta
 			hasPasskey = len(c.Login.Fido2Credentials) > 0
 		}
 		out = append(out, state.CipherSummary{
+			CardExpired: c.Type == api.CipherTypeCard && c.Card.Expiry(time.Now()).Expired(),
+
 			HasPasskey: hasPasskey,
 			ID:         c.ID,
 			Type:       c.Type,

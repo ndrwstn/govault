@@ -9,7 +9,6 @@ import (
 	"net"
 	"net/url"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -326,29 +325,13 @@ func entropyBits(runes []rune) float64 {
 }
 
 func cardIssue(c *state.Cipher, now time.Time) (CardIssue, bool) {
-	year, err := strconv.Atoi(strings.TrimSpace(c.Card.ExpYear))
-	if err != nil || year <= 0 {
+	exp := c.Card.Expiry(now)
+	if exp.Year == 0 || exp.Remaining > ExpiringWindow {
 		return CardIssue{}, false
 	}
-	if year < 100 {
-		year += 2000
-	}
-	month := 12
-	if m := strings.TrimSpace(c.Card.ExpMonth); m != "" {
-		if month, err = strconv.Atoi(m); err != nil || month < 1 || month > 12 {
-			return CardIssue{}, false
-		}
-	}
-	end := time.Date(year, time.Month(month)+1, 1, 0, 0, 0, 0, now.Location())
 	it := issue(c)
-	it.ExpMonth, it.ExpYear = month, year
-	switch {
-	case !now.Before(end):
-		return CardIssue{Issue: it, Expired: true}, true
-	case end.Sub(now) <= ExpiringWindow:
-		return CardIssue{Issue: it}, true
-	}
-	return CardIssue{}, false
+	it.ExpMonth, it.ExpYear = exp.Month, exp.Year
+	return CardIssue{Issue: it, Expired: exp.Expired()}, true
 }
 
 func insecureURI(uris []state.LoginURI) (string, bool) {

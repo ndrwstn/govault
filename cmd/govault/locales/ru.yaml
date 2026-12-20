@@ -832,6 +832,8 @@ vaultItems: Элементы хранилища
 healthDuplicates: Дубликаты
 bulkMoveStopped: Перемещение не завершено
 bulkMoveMaybePartial: "{reason} Часть элементов уже может находиться в папке."
+expiredCard: Срок действия карты истёк
+weakPassword: Слабый пароль
 
 # NSGo catalogs
 

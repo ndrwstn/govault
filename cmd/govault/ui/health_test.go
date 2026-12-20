@@ -10,6 +10,89 @@ import (
 	"github.com/txchen/govault/internal/vaultcore/state"
 )
 
+func TestExpiredCardIndicator(t *testing.T) {
+	svc := newMockVaultService(state.StatusUnlocked)
+	for id, year := range map[string]string{"Old card": "2001", "Valid card": "9999"} {
+		svc.ciphers[id] = &state.Cipher{ID: id, Type: api.CipherTypeCard, Name: id, Card: &state.Card{ExpMonth: "1", ExpYear: year}}
+		svc.order = append(svc.order, id)
+	}
+	app, m := startVaultDesktopApp(t, svc)
+	const icon = "id:vault-row-expired-card"
+	app.WaitFor(icon, 2*time.Second)
+	app.Find("label:Old card · Expired card >> " + icon)
+	app.Find("id:vault-row >> text:Valid card")
+	app.Find("id:vault-row >> text:GitHub")
+	if n := len(app.Query(icon)); n != 1 {
+		t.Fatalf("%d rows marked expired, want only the old card", n)
+	}
+	if label := app.Find(icon).Props.Label; label != "Expired card" {
+		t.Fatalf("expiry icon label = %q", label)
+	}
+	app.Hover(icon)
+	app.Advance(600 * time.Millisecond)
+	app.WaitFor("text:Expired card", time.Second)
+	app.HoverOut()
+
+	app.Press("id:vault-row >> text:Old card")
+	app.WaitFor("id:detail-view >> text:Expired card", 2*time.Second)
+	app.Press("id:vault-row >> text:Valid card")
+	app.WaitFor("id:detail-view >> text:Valid card", 2*time.Second)
+	if app.Exists("id:detail-view >> text:Expired card") {
+		t.Fatal("valid card marked expired in detail")
+	}
+
+	app.Post(func() {
+		svc.ciphers["Old card"].Card.ExpYear = "9999"
+		m.RefreshVaultData()
+	})
+	app.WaitUntil(2*time.Second, func() bool { return !app.Exists(icon) })
+	app.Find("id:vault-row >> text:Old card")
+}
+
+func TestWeakPasswordHint(t *testing.T) {
+	for _, tc := range []struct {
+		name, password           string
+		hideItem, hideCollection bool
+		reprompt                 int
+		want                     bool
+	}{
+		{name: "weak", password: "Summer2024!", want: true},
+		{name: "strong", password: "x7#Kq9!vLm2@Pz4w&Rt8"},
+		{name: "empty"},
+		{name: "hidden by item", password: "admin", hideItem: true},
+		{name: "hidden by collection", password: "admin", hideCollection: true},
+		{name: "reprompt", password: "admin", reprompt: 1, want: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			svc := newMockVaultService(state.StatusUnlocked)
+			c := svc.ciphers["c-github"]
+			c.Login.Password, c.HidePassword, c.Reprompt = tc.password, tc.hideItem, tc.reprompt
+			if tc.hideCollection {
+				org := "org"
+				c.OrganizationID = &org
+				c.CollectionIDs = []string{"shared"}
+				svc.collections = []state.Collection{{ID: "shared", OrganizationID: org, Name: "Shared", HidePasswords: true}}
+			}
+			app, m, root := startSecurityApp(t, svc, PlatformHooks{})
+			app.Post(func() { m.SelectCipher(root, c.ID) })
+			app.WaitFor("id:detail-view >> text:GitHub", 2*time.Second)
+			if got := app.Exists("id:detail-view >> text:Weak password"); got != tc.want {
+				t.Fatalf("weak password hint = %v, want %v", got, tc.want)
+			}
+			if tc.hideItem || tc.hideCollection {
+				app.Find("id:detail-view >> text:Hidden by your organization")
+			}
+			if tc.reprompt == 1 {
+				app.Press("id:detail-reveal-pw")
+				app.WaitUntil(2*time.Second, func() bool { return m.Reprompt.Get().Open })
+				if m.RevealPW.Get() || app.Exists("id:detail-view >> text:admin") {
+					t.Fatal("password revealed before verification")
+				}
+			}
+		})
+	}
+}
+
 func TestHealthViewCountsAndOpensFlaggedItem(t *testing.T) {
 	svc := newMockVaultService(state.StatusUnlocked)
 	add := func(c *state.Cipher) {

@@ -832,6 +832,8 @@ vaultItems: Itens do cofre
 healthDuplicates: Duplicados
 bulkMoveStopped: A movimentação não terminou
 bulkMoveMaybePartial: "{reason} Alguns itens podem já estar na pasta."
+expiredCard: Cartão vencido
+weakPassword: Senha fraca
 
 # NSGo catalogs
 

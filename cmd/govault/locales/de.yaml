@@ -832,6 +832,8 @@ vaultItems: Tresoreinträge
 healthDuplicates: Duplikate
 bulkMoveStopped: Verschieben nicht abgeschlossen
 bulkMoveMaybePartial: "{reason} Einige Einträge befinden sich möglicherweise bereits im Ordner."
+expiredCard: Abgelaufene Karte
+weakPassword: Schwaches Passwort
 
 # NSGo catalogs
 

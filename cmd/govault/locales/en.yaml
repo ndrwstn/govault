@@ -1325,3 +1325,9 @@ bulkMoveStopped:
 bulkMoveMaybePartial:
   message: "{reason} Some items may already be in the folder."
   description: Detail of a move of selected items that failed partway; reason is the error.
+expiredCard:
+  message: Expired card
+  description: Tooltip and accessibility label of an expired card in the vault list, also shown by its expiration date.
+weakPassword:
+  message: Weak password
+  description: A short warning under a login's password in the item details.

@@ -832,6 +832,8 @@ vaultItems: 密碼庫項目
 healthDuplicates: 重複項目
 bulkMoveStopped: 移動未完成
 bulkMoveMaybePartial: "{reason} 部分項目可能已在資料夾中。"
+expiredCard: 卡片已過期
+weakPassword: 弱密碼
 
 # NSGo catalogs
 

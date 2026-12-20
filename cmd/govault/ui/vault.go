@@ -3,6 +3,7 @@ package ui
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/nsgo-dev/nsgo/base"
 	"github.com/nsgo-dev/nsgo/core"
@@ -11,6 +12,7 @@ import (
 	"github.com/nsgo-dev/nsgo/ui"
 	"github.com/txchen/govault/cmd/govault/locales"
 	"github.com/txchen/govault/internal/vaultcore/api"
+	"github.com/txchen/govault/internal/vaultcore/health"
 	"github.com/txchen/govault/internal/vaultcore/state"
 )
 
@@ -986,6 +988,9 @@ func itemListPane(cx *core.Scope, m *AppModel) core.Node {
 				OnSelectionChange: func(s *base.Selection) { m.listSelectionChanged(cx, s) },
 				RowLabel: func(i int) string {
 					it, _ := m.FilteredItems.At(i)
+					if it.CardExpired {
+						return it.Name + " · " + locales.ExpiredCard(cx)
+					}
 					return it.Name
 				},
 				ItemStyle: core.Style{FocusVisible: ui.FocusRing(cx, -2), CornerRadius: 8},
@@ -1017,20 +1022,29 @@ func itemListPane(cx *core.Scope, m *AppModel) core.Node {
 							},
 						}
 					}
+					labeledIcon := func(testID, label string, glyph func() *core.SVG, normal string) core.Node {
+						return core.Dynamic(func(cx *core.Scope) core.Node {
+							class := normal
+							if selected() {
+								class = "text-white/90"
+							}
+							return core.Icon{
+								TestID: testID, SVG: glyph(), Label: label, Class: class,
+								Style: core.Style{Width: core.Pt(12), Height: core.Pt(12)},
+							}
+						})
+					}
 					passkey := core.Show{
 						When: flag(func(s state.CipherSummary) bool { return s.HasPasskey }),
 						Then: func(cx *core.Scope) core.Node {
-							label := locales.HasPasskey(cx)
-							return core.Dynamic(func(cx *core.Scope) core.Node {
-								class := "text-gv-fg3"
-								if selected() {
-									class = "text-white/90"
-								}
-								return core.Icon{
-									TestID: "vault-row-passkey", SVG: lucide.KeyRound(), Label: label, Class: class,
-									Style: core.Style{Width: core.Pt(12), Height: core.Pt(12)},
-								}
-							})
+							return labeledIcon("vault-row-passkey", locales.HasPasskey(cx), lucide.KeyRound, "text-gv-fg3")
+						},
+					}
+					expired := core.Show{
+						When: flag(func(s state.CipherSummary) bool { return s.CardExpired }),
+						Then: func(cx *core.Scope) core.Node {
+							label := locales.ExpiredCard(cx)
+							return ui.Tooltip{Text: label, Trigger: labeledIcon("vault-row-expired-card", label, lucide.CalendarX, "text-gv-warn")}
 						},
 					}
 					rowView := core.View{
@@ -1102,6 +1116,7 @@ func itemListPane(cx *core.Scope, m *AppModel) core.Node {
 									indicator(flag(func(s state.CipherSummary) bool { return s.Reprompt == 1 }), lucide.LockKeyhole, 12, "text-gv-fg3"),
 									indicator(flag(func(s state.CipherSummary) bool { return s.HasTOTP }), lucide.Timer, 12.5, "text-gv-fg3"),
 									passkey,
+									expired,
 									indicator(flag(func(s state.CipherSummary) bool { return s.Favorite }), FilledStar, 11.5, "text-gv-star"),
 								},
 							},
@@ -1383,6 +1398,7 @@ type fieldOpts struct {
 	testID  string
 	mono    bool
 	accent  bool
+	warning string
 	value   func() string
 	spans   func() []core.Span
 	actions []core.Node
@@ -1403,15 +1419,19 @@ func fieldRow(label string, o fieldOpts) core.Node {
 		ContentFunc: o.value,
 		SpansFunc:   o.spans,
 	}
+	fields := []core.Node{
+		core.Text{Class: "text-[11.5px] font-medium text-gv-fg2", Content: label},
+		value,
+	}
+	if o.warning != "" {
+		fields = append(fields, core.Text{Class: "text-[11.5px] font-medium text-gv-warn", Content: o.warning})
+	}
 	return core.View{
 		Class: "flex-row items-center gap-3 pl-4 pr-2.5 py-2.5 min-h-[52px]",
 		Children: []core.Node{
 			core.View{
-				Class: "flex-1 gap-[3px] overflow-hidden",
-				Children: []core.Node{
-					core.Text{Class: "text-[11.5px] font-medium text-gv-fg2", Content: label},
-					value,
-				},
+				Class:    "flex-1 gap-[3px] overflow-hidden",
+				Children: fields,
 			},
 			core.View{Class: "flex-row items-center gap-0.5", Children: o.actions},
 		},
@@ -1502,9 +1522,14 @@ func detailContent(cx *core.Scope, m *AppModel, c *state.Cipher) core.Node {
 				value:  staticValue(locales.HiddenByOrganization(cx)),
 			}))
 		} else if c.Login.Password != "" {
+			warning := ""
+			if c.Type == api.CipherTypeLogin && health.WeaknessOf(c.Login.Password) != health.NotWeak {
+				warning = locales.WeakPassword(cx)
+			}
 			rows = append(rows, fieldRow(locales.Password(cx), fieldOpts{
-				testID: "detail-password-value",
-				mono:   true,
+				testID:  "detail-password-value",
+				warning: warning,
+				mono:    true,
 				spans: func() []core.Span {
 					if m.RevealPW.Get() {
 						return passwordSpans(c.Login.Password)
@@ -1609,7 +1634,12 @@ func detailContent(cx *core.Scope, m *AppModel, c *state.Cipher) core.Node {
 		}
 		if c.Card.ExpMonth != "" || c.Card.ExpYear != "" {
 			exp := strings.Trim(c.Card.ExpMonth+" / "+c.Card.ExpYear, " /")
+			warning := ""
+			if c.Card.Expiry(time.Now()).Expired() {
+				warning = locales.ExpiredCard(cx)
+			}
 			rows = append(rows, fieldRow(locales.Expiration(cx), fieldOpts{
+				warning: warning,
 				mono:    true,
 				value:   staticValue(exp),
 				actions: []core.Node{actionIcon(cx, "", locales.CopyExpiration(cx), lucide.Copy, copyPlain(locales.ExpirationCopied(cx), exp))},

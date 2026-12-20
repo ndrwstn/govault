@@ -832,3 +832,5 @@ vaultItems: 密码库项目
 healthDuplicates: 重复项
 bulkMoveStopped: 移动未完成
 bulkMoveMaybePartial: "{reason} 部分项目可能已在文件夹中。"
+expiredCard: 卡片已过期
+weakPassword: 弱密码

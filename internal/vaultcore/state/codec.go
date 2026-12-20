@@ -732,7 +732,7 @@ func cloneCipher(c *Cipher) *Cipher {
 
 func summarizeCipher(c *Cipher) CipherSummary {
 	subtitle := ""
-	hasTOTP, hasPasskey := false, false
+	var hasTOTP, hasPasskey, cardExpired bool
 	var uris []string
 	switch c.Type {
 	case api.CipherTypeLogin:
@@ -746,6 +746,7 @@ func summarizeCipher(c *Cipher) CipherSummary {
 		}
 	case api.CipherTypeCard:
 		if c.Card != nil {
+			cardExpired = c.Card.Expiry(time.Now()).Expired()
 			subtitle = c.Card.Brand
 			if subtitle == "" {
 				subtitle = c.Card.CardholderName
@@ -774,7 +775,8 @@ func summarizeCipher(c *Cipher) CipherSummary {
 		Subtitle: subtitle,
 		HasTOTP:  hasTOTP,
 
-		HasPasskey: hasPasskey,
+		HasPasskey:  hasPasskey,
+		CardExpired: cardExpired,
 
 		RevisionDate: cloneTimePtr(c.RevisionDate),
 		Reprompt:     c.Reprompt,

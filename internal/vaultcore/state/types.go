@@ -96,6 +96,7 @@ type CipherSummary struct {
 	RevisionDate *time.Time
 	HasTOTP      bool
 	HasPasskey   bool
+	CardExpired  bool
 	Reprompt     int
 	URIs         []string
 

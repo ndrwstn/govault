@@ -832,6 +832,8 @@ vaultItems: 保管庫のアイテム
 healthDuplicates: 重複
 bulkMoveStopped: 移動が完了しませんでした
 bulkMoveMaybePartial: "{reason} 一部のアイテムはすでにフォルダーに移動されている可能性があります。"
+expiredCard: 有効期限切れのカード
+weakPassword: 弱いパスワード
 
 # NSGo catalogs
 

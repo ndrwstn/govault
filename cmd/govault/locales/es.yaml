@@ -832,6 +832,8 @@ vaultItems: Elementos de la caja fuerte
 healthDuplicates: Duplicados
 bulkMoveStopped: El traslado no finalizó
 bulkMoveMaybePartial: "{reason} Algunos elementos pueden estar ya en la carpeta."
+expiredCard: Tarjeta caducada
+weakPassword: Contraseña débil
 
 # NSGo catalogs
 
