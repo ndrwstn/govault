@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 	"time"
 
@@ -160,9 +161,13 @@ func TestImportReviewLeavesConflictsUntilApproved(t *testing.T) {
 func TestExportEncryptedBackup(t *testing.T) {
 	svc := newMockVaultService(state.StatusUnlocked)
 	dest := filepath.Join(t.TempDir(), "backup.json")
-	app, m, _ := startSecurityApp(t, svc, PlatformHooks{
-		ChooseSavePath: func(_ string, done func(string, bool, error)) { done(dest, true, nil) },
-	})
+	app, m, _ := startSecurityApp(t, svc, PlatformHooks{})
+	app.SaveFile = func(s nsgotest.FileSave) string {
+		if !s.ChooseOnly || !strings.HasPrefix(s.Name, "govault_encrypted_export_") || filepath.Ext(s.Name) != ".json" || len(s.Data) != 0 {
+			t.Error("expected a destination-only picker for encrypted JSON")
+		}
+		return dest
+	}
 
 	app.Post(m.StartExport)
 	verifyReprompt(app, m)

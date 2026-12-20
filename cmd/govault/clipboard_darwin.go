@@ -169,7 +169,8 @@ func (c *ConcealedClipboard) Copy(secret string, clearAfter time.Duration) (int,
 		items := objc.ID(clsNSArray).Send(selArrayWithObject, item)
 
 		pb := generalPasteboard()
-		pb.Send(selClearContents)
+		const currentHostOnly = 1
+		pb.Send(objc.RegisterName("prepareForNewContentsWithOptions:"), uintptr(currentHostOnly))
 		writeOK = pb.Send(selWriteObjects, items) != 0
 		changeCount = int(pb.Send(selChangeCount))
 	})

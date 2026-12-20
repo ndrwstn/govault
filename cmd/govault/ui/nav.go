@@ -150,6 +150,9 @@ func (m *AppModel) navigate(cx *core.Scope, dir int) {
 			m.HealthFilter.Set(target.HealthFilter)
 			m.SetSearchQuery("")
 			m.SelectCipher(cx, target.SelectedID)
+			if target.Route == RouteVault && target.SelectedID != "" {
+				m.revealListItem(target.SelectedID)
+			}
 			m.nav.current = core.Untracked(cx, m.navState)
 		})
 		m.updateNavSignals()

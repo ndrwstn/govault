@@ -598,7 +598,7 @@ func seedCiphers() []*state.Cipher {
 				FirstName: "Alex", LastName: "Morgan", Company: "Northwind Labs",
 				Email: "alex.morgan@icloud.com", Phone: "+1 415 555 0142",
 				Address1: "220 Valencia St", City: "San Francisco", State: "CA", PostalCode: "94103", Country: "US",
-				PassportNumber: "X48120931",
+				PassportNumber: "X48120931", LicenseNumber: "D0000000",
 			},
 			CreationDate: ago(800 * day), RevisionDate: ago(100 * day),
 		},

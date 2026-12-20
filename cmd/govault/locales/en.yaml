@@ -483,9 +483,7 @@ address: Address
 copyAddress: Copy address
 socialSecurityNumber: Social Security Number
 passportNumber: Passport Number
-copyPassportNumber: Copy passport number
 licenseNumber: License Number
-copyLicenseNumber: Copy license number
 documents:
   message: Documents
   description: The section with an identity's social security, passport and license numbers.
@@ -753,8 +751,6 @@ downloadFile:
 deleteFile:
   message: "Delete {file}"
   description: What screen readers say of an attachment's delete button; file is its name.
-saveAttachmentTitle: Save Attachment
-saveHere: Save Here
 downloadFailed: Download failed
 attachmentSaved: Attachment saved
 couldNotOpenFile: Could not open file
@@ -1063,7 +1059,6 @@ concealedClipboardDetail: Marks secrets so clipboard managers skip them.
 concealedActive:
   message: Active
   description: A badge saying the concealed clipboard works on this system.
-macOSOnly: macOS only
 menuBar:
   message: Menu Bar
   description: The settings section for the macOS menu bar icon and starting at login.

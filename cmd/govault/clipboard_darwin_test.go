@@ -177,11 +177,11 @@ func TestConcealedClipboardSkipsClearWhenChangeCountChanged(t *testing.T) {
 
 func TestConcealedClipboardClearPendingOnQuit(t *testing.T) {
 	usePrivatePasteboard(t)
-	cb := NewConcealedClipboard()
-	if _, err := cb.Copy("govault-quit-secret", time.Hour); err != nil {
+	cb := NewClipboardAdapter(nil)
+	if _, err := cb.CopySecret("govault-quit-secret", time.Hour); err != nil {
 		t.Fatalf("Copy failed: %v", err)
 	}
-	cb.ClearPending()
+	cb.ClearOnQuit()
 	if got := pasteboardReadString(); got != "" {
 		t.Fatalf("pending secret survived quit: %q", got)
 	}

@@ -316,9 +316,7 @@ address: Dirección
 copyAddress: Copiar dirección
 socialSecurityNumber: Nº de seguridad social
 passportNumber: Nº de pasaporte
-copyPassportNumber: Copiar nº de pasaporte
 licenseNumber: Número de licencia
-copyLicenseNumber: Copiar número de licencia
 documents: Documentos
 customFields: Campos personalizados
 notes: Notas
@@ -500,8 +498,6 @@ attachFile: Adjuntar archivo
 attachButton: Adjuntar
 downloadFile: "Descargar {file}"
 deleteFile: "Eliminar {file}"
-saveAttachmentTitle: Guardar adjunto
-saveHere: Guardar aquí
 downloadFailed: Error al descargar
 attachmentSaved: Adjunto guardado
 couldNotOpenFile: No se pudo abrir el archivo
@@ -696,7 +692,6 @@ clearCopiedSecretsDetail: Borra el portapapeles si aún contiene el valor copiad
 concealedClipboard: Portapapeles privado
 concealedClipboardDetail: Marca los secretos para que los gestores de portapapeles los omitan.
 concealedActive: Activo
-macOSOnly: Solo macOS
 menuBar: Barra de menús
 tray: Bandeja
 showMenuBarIcon: Mostrar icono en barra de menús

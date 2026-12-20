@@ -5,10 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
@@ -65,80 +63,42 @@ func (m *AppModel) DownloadAttachment(cx *core.Scope, c *state.Cipher, att state
 				if name == "" {
 					name = att.FileName
 				}
-				m.chooseSavePath(cx, name, func(target saveTarget, err error) {
-					if err != nil || target.dir == "" || !m.StillUnlocked(gen) {
-						crypto.ZeroBytes(data)
-						if err != nil {
-							m.ShowToast(ui.ToastError, locales.SaveFailed(cx), m.errorText(err))
-						}
-						return
-					}
-					go func() {
-						path, published, err := m.savePrivateFile(gen, target, data)
-						m.Scope.Post(func() {
-							switch {
-							case err != nil:
-								m.ShowToast(ui.ToastError, locales.SaveFailed(cx), m.errorText(err))
-							case published:
-								m.ShowToast(ui.ToastSuccess, locales.AttachmentSaved(cx), filepath.Base(path))
-							}
-						})
-					}()
+				m.choosePrivateFile(gen, name, data, locales.SaveFailed(cx), func(path string) {
+					m.ShowToast(ui.ToastSuccess, locales.AttachmentSaved(cx), filepath.Base(path))
 				})
 			})
 		}()
 	})
 }
 
-// saveTarget is where an attachment goes. replace means the user explicitly
-// approved that exact path, so an existing file there may be replaced;
-// otherwise the first free name in dir is taken without replacing anything.
-type saveTarget struct {
-	dir, name string
-	replace   bool
-}
-
-// chooseSavePath reports a destination on the engine goroutine, or an empty
-// target when the user cancelled. Without a native path-only dialog it asks
-// for a folder only.
-func (m *AppModel) chooseSavePath(cx *core.Scope, name string, done func(saveTarget, error)) {
-	name = filepath.Base(filepath.Clean("/" + name))
-	if name == "/" || name == "." {
-		name = "attachment"
-	}
-	if choose := m.Hooks.ChooseSavePath; choose != nil {
-		choose(name, func(path string, ok bool, err error) {
-			m.Scope.Post(func() {
-				if !ok || path == "" {
-					done(saveTarget{}, err)
-					return
-				}
-				done(saveTarget{dir: filepath.Dir(path), name: filepath.Base(path), replace: true}, err)
-			})
-		})
-		return
-	}
-	cx.PickDirectories(core.PickDirectoriesOptions{Title: locales.SaveAttachmentTitle(cx), Button: locales.SaveHere(cx)}, func(dirs []core.Directory, err error) {
-		if err != nil || len(dirs) == 0 || dirs[0].Path == "" {
-			done(saveTarget{}, err)
+func (m *AppModel) choosePrivateFile(gen uint64, name string, data []byte, failure string, saved func(string)) {
+	cx := m.navScope()
+	cx.ChooseSaveDestination(core.SaveOptions{Name: name}, func(path string, err error) {
+		if err != nil || path == "" || !m.StillUnlocked(gen) {
+			crypto.ZeroBytes(data)
+			if err != nil {
+				m.ShowToast(ui.ToastError, failure, m.errorText(err))
+			}
 			return
 		}
-		done(saveTarget{dir: dirs[0].Path, name: name}, nil)
+		go func() {
+			published, err := m.savePrivateFile(gen, path, data)
+			m.Scope.Post(func() {
+				if err != nil {
+					m.ShowToast(ui.ToastError, failure, m.errorText(err))
+				} else if published {
+					saved(path)
+				}
+			})
+		}()
 	})
 }
 
-const maxSaveCandidates = 1000
-
-// savePrivateFile writes data to a synced 0600 temporary file in the target
-// folder and publishes it only while gen is current. An approved path is
-// replaced atomically by rename; otherwise the file is hard-linked to the
-// first name that does not exist yet, which never replaces anything. The
-// temporary file is always removed, and data is zeroed.
-func (m *AppModel) savePrivateFile(gen uint64, target saveTarget, data []byte) (string, bool, error) {
+func (m *AppModel) savePrivateFile(gen uint64, path string, data []byte) (bool, error) {
 	defer crypto.ZeroBytes(data)
-	tmp, err := privatefile.CreateTemp(target.dir, "."+target.name+".*")
+	tmp, err := privatefile.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*")
 	if err != nil {
-		return "", false, err
+		return false, err
 	}
 	tmpPath := tmp.Name()
 	defer os.Remove(tmpPath)
@@ -150,33 +110,9 @@ func (m *AppModel) savePrivateFile(gen uint64, target saveTarget, data []byte) (
 		err = cerr
 	}
 	if err != nil {
-		return "", false, err
+		return false, err
 	}
-
-	var path string
-	published, err := m.publishIfUnlocked(gen, func() error {
-		if target.replace {
-			path = filepath.Join(target.dir, target.name)
-			return os.Rename(tmpPath, path)
-		}
-		ext := filepath.Ext(target.name)
-		stem := strings.TrimSuffix(target.name, ext)
-		for i := 1; i <= maxSaveCandidates; i++ {
-			path = filepath.Join(target.dir, target.name)
-			if i > 1 {
-				path = filepath.Join(target.dir, fmt.Sprintf("%s (%d)%s", stem, i, ext))
-			}
-			err := os.Link(tmpPath, path)
-			if err == nil || !errors.Is(err, fs.ErrExist) {
-				return err
-			}
-		}
-		return fmt.Errorf("no free file name for %s", target.name)
-	})
-	if !published {
-		path = ""
-	}
-	return path, published, err
+	return m.publishIfUnlocked(gen, func() error { return os.Rename(tmpPath, path) })
 }
 
 func (m *AppModel) AttachFile(cx *core.Scope, c *state.Cipher) {

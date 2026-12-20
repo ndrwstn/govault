@@ -316,9 +316,7 @@ address: Adresse
 copyAddress: Adresse kopieren
 socialSecurityNumber: Sozialversicherungsnummer
 passportNumber: Reisepassnummer
-copyPassportNumber: Reisepassnummer kopieren
 licenseNumber: Führerscheinnummer
-copyLicenseNumber: Führerscheinnummer kopieren
 documents: Dokumente
 customFields: Benutzerdefinierte Felder
 notes: Notizen
@@ -500,8 +498,6 @@ attachFile: Datei anhängen
 attachButton: Anhängen
 downloadFile: "{file} herunterladen"
 deleteFile: "{file} löschen"
-saveAttachmentTitle: Anhang speichern
-saveHere: Hier speichern
 downloadFailed: Download fehlgeschlagen
 attachmentSaved: Anhang gespeichert
 couldNotOpenFile: Datei konnte nicht geöffnet werden
@@ -696,7 +692,6 @@ clearCopiedSecretsDetail: Leert die Zwischenablage, wenn sie den kopierten Wert 
 concealedClipboard: Private Zwischenablage
 concealedClipboardDetail: Markiert Geheimnisse, sodass Zwischenablage-Manager sie überspringen.
 concealedActive: Aktiv
-macOSOnly: Nur macOS
 menuBar: Menüleiste
 tray: Infoleiste
 showMenuBarIcon: Menüleisten-Symbol anzeigen

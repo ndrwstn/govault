@@ -33,6 +33,14 @@ func found(ciphers map[string]*Cipher, query string) []string {
 	return ids
 }
 
+func TestSearchExcludesHiddenIdentitySSN(t *testing.T) {
+	vault := fieldVault()
+	vault["id"].HidePassword = true
+	if got := found(vault, "123-45-6789"); len(got) != 0 {
+		t.Fatalf("hidden SSN matched %v", got)
+	}
+}
+
 func TestSearchMatchesItemFields(t *testing.T) {
 	for q, want := range map[string]string{
 		"eu-west-zone": "login", "tok-hidden-value": "login", "api token": "login",

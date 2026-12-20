@@ -293,7 +293,7 @@ func (m *AppModel) CopySecretValue(copiedTitle, secret string) {
 			return
 		}
 	} else {
-		m.Scope.SetClipboard(secret)
+		m.Scope.SetClipboard(secret, core.ClipboardOptions{Sensitive: true, Expire: clearAfter})
 	}
 	desc := ""
 	if secs > 0 {

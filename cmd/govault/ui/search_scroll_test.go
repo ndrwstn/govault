@@ -69,8 +69,12 @@ func TestVaultSearchResetsListScroll(t *testing.T) {
 	checkTop()
 
 	scrollDown(290)
-	app.Press("id:vault-search-clear")
+	app.Focus("id:vault-search")
+	app.Key("escape")
 	app.Settle()
+	if m.SearchQuery.Get() != "" || !m.SearchRef.HoldsFocus() {
+		t.Fatal("Escape should clear search without moving focus")
+	}
 	if got := scrollView().Offset.Y; got != before {
 		t.Fatalf("clear offset = %v, want %v", got, before)
 	}

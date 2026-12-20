@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/nsgo-dev/nsgo/base"
@@ -12,21 +13,35 @@ import (
 	"github.com/txchen/govault/internal/vaultcore/state"
 )
 
+const compactSearchWidth = 280
+
 func searchField(cx *core.Scope, m *AppModel) core.Node {
-	const minHintWidth = 280
 	focused := core.NewSignal(cx, false)
 	hint := cx.KeyLabel("mod+f")
+	selectFirst := func() {
+		if m.searchComposing || m.EditMode.Get() || m.FilteredItems.Len() == 0 {
+			return
+		}
+		m.SelectCipher(cx, m.FilteredItems.KeyAt(0))
+		m.itemListRef.ScrollTo(core.Point{}, false)
+		m.listRef.Focus()
+	}
+	cx.OnKeyWith("down", core.KeyOptions{When: core.KeyAlways, FocusWithin: &m.SearchRef}, selectFirst)
+	cx.Cleanup(func() { m.searchComposing = false })
 	input := base.Input{
-		TestID:        "vault-search",
-		Ref:           &m.SearchRef,
-		Placeholder:   locales.SearchVault(cx),
-		NoAutoCorrect: true,
-		Role:          core.RoleSearchField,
-		Value:         m.SearchQuery.Get,
-		OnChange:      m.SetSearchQuery,
-		OnFocus:       func() { focused.Set(true) },
-		OnBlur:        func() { focused.Set(false) },
-		Class:         "flex-1 h-full text-[13px] text-gv-fg",
+		TestID:              "vault-search",
+		Ref:                 &m.SearchRef,
+		Placeholder:         locales.SearchVault(cx),
+		NoAutoCorrect:       true,
+		Role:                core.RoleSearchField,
+		Value:               m.SearchQuery.Get,
+		OnChange:            m.SetSearchQuery,
+		OnFocus:             func() { focused.Set(true) },
+		OnBlur:              func() { focused.Set(false); m.searchComposing = false },
+		OnCompositionChange: func(c core.Composition) { m.searchComposing = c.Composing },
+		SubmitBehavior:      core.SubmitBehaviorSubmit,
+		OnSubmit:            func(string) { selectFirst() },
+		Class:               "flex-1 h-full text-[13px] text-gv-fg",
 		StyleFunc: func() core.Style {
 			return core.Style{PlaceholderColor: themeColor(cx, "gv-fg3"), CaretColor: themeColor(cx, "gv-accent"), Background: core.Transparent, BorderWidth: 0}
 		},
@@ -35,7 +50,7 @@ func searchField(cx *core.Scope, m *AppModel) core.Node {
 		icon(lucide.Search(), 13, "text-gv-fg3"),
 		input,
 		core.Show{
-			When: func() bool { return m.ListW.Get() >= minHintWidth && m.SearchQuery.Get() == "" },
+			When: func() bool { return m.ListW.Get() >= compactSearchWidth && m.SearchQuery.Get() == "" },
 			Then: func(cx *core.Scope) core.Node { return keycap(hint) },
 		},
 		core.Show{
@@ -126,12 +141,36 @@ func rowMenu(cx *core.Scope, m *AppModel, id string, at core.Point) {
 	desktop.PopupMenu(cx, items, at, nil)
 }
 
+func (m *AppModel) revealListItem(id string) {
+	m.pendingListOffset = core.Point{}
+	// Let the restored route and filter mount their rows before pinning one.
+	m.Scope.Post(func() {
+		if m.Route.Get() != RouteVault || m.SelectedID.Get() != id {
+			return
+		}
+		if i := slices.Index(m.FilteredItems.Keys(), id); i >= 0 {
+			m.itemListRef.ScrollToIndexAt(i, 0.5, 0, false)
+		}
+	})
+}
+
 // base.List owns selection and keyboard navigation but does not expose core.List.OnScroll.
 func trackListScroll(list base.List, m *AppModel) core.Node {
 	return core.Func(func(cx *core.Scope) core.Node {
 		m.itemListOffset = core.Point{}
 		outer := list.Render(cx).(core.View)
+		outer.Ref = &m.listRef
 		rows := outer.Children[0].(core.List)
+		row := rows.Row
+		rows.Row = func(cx *core.Scope, r core.ListRow) core.Node {
+			v := row(cx, r).(core.View)
+			press := v.OnPress
+			v.OnPress = func(e core.PressEvent) {
+				m.listRef.Focus()
+				press(e)
+			}
+			return v
+		}
 		rows.OnLayout = func(core.Bounds) {
 			if offset := m.pendingListOffset; offset != (core.Point{}) {
 				m.pendingListOffset = core.Point{}
@@ -166,7 +205,7 @@ func itemListPane(cx *core.Scope, m *AppModel) core.Node {
 			listSearchBar(cx, m),
 			searchScope(cx, m),
 			trashBar(cx, m),
-			core.View{Ref: &m.listRef, Class: "flex-1", Children: []core.Node{trackListScroll(base.List{
+			trackListScroll(base.List{
 				TestID:            "vault-item-list",
 				Ref:               &m.itemListRef,
 				Label:             locales.VaultItems(cx),
@@ -317,7 +356,7 @@ func itemListPane(cx *core.Scope, m *AppModel) core.Node {
 					rowView.OnTouch = func(e core.TouchEvent) { m.itemTouch(e, itemAt) }
 					return core.View{Class: "px-2", Children: []core.Node{rowView}}
 				},
-			}, m)}},
+			}, m),
 		},
 	}
 }
@@ -448,26 +487,25 @@ func searchScope(cx *core.Scope, m *AppModel) core.Node {
 						},
 					},
 					core.Dynamic(func(cx *core.Scope) core.Node {
-						if m.SearchIsGlobal() {
-							return ui.Button{
-								TestID:  "search-scope-section",
-								Text:    locales.SearchOnlyIn(cx, m.sectionTitle()),
-								Variant: ui.ButtonGhost,
-								Size:    ui.SizeSmall,
-								OnPress: func() { m.SetSearchAll(false) },
+						global := m.SearchIsGlobal()
+						btn := ui.Button{
+							TestID: "search-scope-all", Text: locales.SearchAllItems(cx),
+							Variant: ui.ButtonGhost, Size: ui.SizeSmall,
+							OnPress: func() { m.SetSearchAll(!global); m.FocusSearch() },
+						}
+						if global {
+							btn.TestID, btn.Text = "search-scope-section", locales.SearchOnlyIn(cx, m.sectionTitle())
+						} else if m.FilteredItems.Len() == 0 {
+							btn.Variant = ui.ButtonPrimary
+						}
+						if m.ListW.Get() < compactSearchWidth {
+							btn.Label, btn.Text, btn.Icon, btn.Side = btn.Text, "", lucide.Expand, 24
+							if global {
+								btn.Icon = lucide.Shrink
 							}
+							return ui.Tooltip{Text: btn.Label, Trigger: btn}
 						}
-						variant := ui.ButtonGhost
-						if m.FilteredItems.Len() == 0 {
-							variant = ui.ButtonPrimary
-						}
-						return ui.Button{
-							TestID:  "search-scope-all",
-							Text:    locales.SearchAllItems(cx),
-							Variant: variant,
-							Size:    ui.SizeSmall,
-							OnPress: func() { m.SetSearchAll(true) },
-						}
+						return btn
 					}),
 				},
 			}
@@ -531,7 +569,7 @@ func listEmptyState(m *AppModel) core.Node {
 							Text:    locales.SearchAllItems(cx),
 							Icon:    lucide.Search,
 							Variant: ui.ButtonPrimary,
-							OnPress: func() { m.SetSearchAll(true) },
+							OnPress: func() { m.SetSearchAll(true); m.FocusSearch() },
 						}},
 					}
 				},

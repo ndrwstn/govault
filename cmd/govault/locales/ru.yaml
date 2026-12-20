@@ -316,9 +316,7 @@ address: Адрес
 copyAddress: Копировать адрес
 socialSecurityNumber: Номер соц. страхования
 passportNumber: Номер паспорта
-copyPassportNumber: Копировать номер паспорта
 licenseNumber: Водительское удостоверение
-copyLicenseNumber: Копировать номер прав
 documents: Документы
 customFields: Пользовательские поля
 notes: Заметки
@@ -500,8 +498,6 @@ attachFile: Прикрепить файл
 attachButton: Прикрепить
 downloadFile: "Скачать {file}"
 deleteFile: "Удалить {file}"
-saveAttachmentTitle: Сохранить вложение
-saveHere: Сохранить здесь
 downloadFailed: Ошибка скачивания
 attachmentSaved: Вложение сохранено
 couldNotOpenFile: Не удалось открыть файл
@@ -696,7 +692,6 @@ clearCopiedSecretsDetail: Очищает буфер обмена, если в н
 concealedClipboard: Приватный буфер обмена
 concealedClipboardDetail: Помечает секреты, чтобы менеджеры буфера обмена пропускали их.
 concealedActive: Активно
-macOSOnly: Только macOS
 menuBar: Строка меню
 tray: Трей
 showMenuBarIcon: Значок в строке меню

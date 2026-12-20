@@ -24,7 +24,7 @@ func startSecurityApp(t *testing.T, svc *mockVaultService, hooks PlatformHooks) 
 		model.MainWinVisible.Set(true)
 		model.RefreshVaultData()
 		return MainWindowView(cx, model)
-	}, nsgotest.Size(1100, 900))
+	}, nsgotest.Size(1100, 900), nsgotest.Environment(core.Environment{OS: core.OSLinux, Idiom: core.IdiomDesktop}))
 	return app, model, root
 }
 
@@ -69,10 +69,8 @@ func TestLockRevokesPendingSecretActions(t *testing.T) {
 	svc.ciphers["c-github"].Reprompt = 1
 	svc.ciphers["c-github"].Attachments = []state.Attachment{{ID: "att-1", FileName: "codes.txt"}}
 	var copies atomic.Int32
-	var chooses atomic.Int32
 	app, m, root := startSecurityApp(t, svc, PlatformHooks{
-		CopySecret:     func(string, time.Duration) (bool, error) { copies.Add(1); return true, nil },
-		ChooseSavePath: func(string, func(string, bool, error)) { chooses.Add(1) },
+		CopySecret: func(string, time.Duration) (bool, error) { copies.Add(1); return true, nil },
 	})
 
 	app.Post(func() { m.SelectCipher(root, "c-github") })
@@ -111,8 +109,8 @@ func TestLockRevokesPendingSecretActions(t *testing.T) {
 	// is done.
 	data := <-svc.downloaded
 	app.WaitUntil(2*time.Second, func() bool { return wiped(data) })
-	if chooses.Load() != 0 {
-		t.Fatalf("save dialog opened after lock: %d", chooses.Load())
+	if len(app.Saves) != 0 {
+		t.Fatal("save dialog opened after lock")
 	}
 }
 
@@ -135,6 +133,18 @@ func TestHiddenPasswordsHideAttachmentAndHiddenFields(t *testing.T) {
 	}
 }
 
+func TestCancelledDestinationWipesDownload(t *testing.T) {
+	app, m, _ := startSecurityApp(t, newMockVaultService(state.StatusUnlocked), PlatformHooks{})
+	data := []byte("plaintext")
+	app.Post(func() {
+		m.choosePrivateFile(m.LockGeneration(), "../codes.txt", data, "save failed", func(string) { t.Error("published after cancel") })
+	})
+	app.Settle()
+	if len(app.Saves) != 1 || !app.Saves[0].ChooseOnly || app.Saves[0].Name != "codes.txt" || !wiped(data) {
+		t.Fatal("cancelled picker did not isolate the name and wipe the download")
+	}
+}
+
 func TestRevokedAttachmentSaveLeavesDestinationUntouched(t *testing.T) {
 	svc := newMockVaultService(state.StatusUnlocked)
 	svc.ciphers["c-github"].Attachments = []state.Attachment{{ID: "att-1", FileName: "codes.txt"}}
@@ -144,10 +154,11 @@ func TestRevokedAttachmentSaveLeavesDestinationUntouched(t *testing.T) {
 		t.Fatal(err)
 	}
 	svc.downloaded = make(chan []byte, 1)
-	var pending func(string, bool, error)
-	app, m, root := startSecurityApp(t, svc, PlatformHooks{
-		ChooseSavePath: func(_ string, done func(string, bool, error)) { pending = done },
-	})
+	app, m, root := startSecurityApp(t, svc, PlatformHooks{})
+	app.SaveFile = func(nsgotest.FileSave) string {
+		app.Post(m.Lock)
+		return dest
+	}
 	untouched := func(when string) {
 		t.Helper()
 		data, err := os.ReadFile(dest)
@@ -160,23 +171,22 @@ func TestRevokedAttachmentSaveLeavesDestinationUntouched(t *testing.T) {
 	app.Post(func() { m.SelectCipher(root, "c-github") })
 	app.WaitFor("id:detail-attachment-download-0", 2*time.Second)
 	app.Press("id:detail-attachment-download-0")
-	app.WaitUntil(2*time.Second, func() bool { return pending != nil })
 	data := <-svc.downloaded
-	app.Post(m.Lock)
-	pending(dest, true, nil)
 	// A save confirmed after the lock wipes the bytes instead of writing.
 	app.WaitUntil(2*time.Second, func() bool { return wiped(data) })
+	if len(app.Saves) != 1 || !app.Saves[0].ChooseOnly || m.LockState.Get() != state.StatusLocked {
+		t.Fatal("destination not chosen during lock")
+	}
 	untouched("save confirmed after lock")
 
-	explicit := saveTarget{dir: dir, name: "codes.txt", replace: true}
 	gen := m.LockGeneration()
 	m.RevokePending()
-	if _, published, err := m.savePrivateFile(gen, explicit, []byte("plaintext")); published || err != nil {
+	if published, err := m.savePrivateFile(gen, dest, []byte("plaintext")); published || err != nil {
 		t.Fatalf("revoked publish = (%v, %v)", published, err)
 	}
 	untouched("revoked before rename")
 
-	if _, published, err := m.savePrivateFile(m.LockGeneration(), saveTarget{dir: filepath.Join(dir, "missing"), name: "x.txt", replace: true}, []byte("plaintext")); published || err == nil {
+	if published, err := m.savePrivateFile(m.LockGeneration(), filepath.Join(dir, "missing", "x.txt"), []byte("plaintext")); published || err == nil {
 		t.Fatalf("failed write = (%v, %v)", published, err)
 	}
 	untouched("failed write")
@@ -185,7 +195,7 @@ func TestRevokedAttachmentSaveLeavesDestinationUntouched(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(blocker, "child"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if _, published, err := m.savePrivateFile(m.LockGeneration(), saveTarget{dir: dir, name: "blocker", replace: true}, []byte("plaintext")); published || err == nil {
+	if published, err := m.savePrivateFile(m.LockGeneration(), blocker, []byte("plaintext")); published || err == nil {
 		t.Fatalf("failed rename = (%v, %v)", published, err)
 	}
 	if entries, _ := os.ReadDir(dir); len(entries) != 2 {
@@ -195,20 +205,8 @@ func TestRevokedAttachmentSaveLeavesDestinationUntouched(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	path, published, err := m.savePrivateFile(m.LockGeneration(), saveTarget{dir: dir, name: "codes.txt"}, []byte("plaintext"))
-	if !published || err != nil || path != filepath.Join(dir, "codes (2).txt") {
-		t.Fatalf("no-replace publish = (%q, %v, %v)", path, published, err)
-	}
-	if data, _ := os.ReadFile(path); string(data) != "plaintext" {
-		t.Fatalf("no-replace content = %q", data)
-	}
-	if err := os.Remove(path); err != nil {
-		t.Fatal(err)
-	}
-	untouched("folder fallback")
-
-	if path, published, err := m.savePrivateFile(m.LockGeneration(), explicit, []byte("plaintext")); !published || err != nil || path != dest {
-		t.Fatalf("publish = (%q, %v, %v)", path, published, err)
+	if published, err := m.savePrivateFile(m.LockGeneration(), dest, []byte("plaintext")); !published || err != nil {
+		t.Fatalf("publish = (%v, %v)", published, err)
 	}
 	if data, _ := os.ReadFile(dest); string(data) != "plaintext" {
 		t.Fatalf("published content = %q", data)
@@ -236,10 +234,14 @@ func TestTOTPRevealBoundToCipher(t *testing.T) {
 	app.WaitFor("id:detail-reveal-totp", 2*time.Second)
 	app.Press("id:detail-reveal-totp")
 	app.WaitUntil(2*time.Second, func() bool { return m.Reprompt.Get().Open })
+	stale := m.Reprompt.Get().OnAllow
 	app.Post(func() { m.SelectCipher(root, "c-gitlab") })
 	app.WaitUntil(2*time.Second, func() bool { c := m.ActiveCipher.Get(); return c != nil && c.ID == "c-gitlab" })
-	verifyReprompt(app, m)
-	app.Post(func() {})
+	if m.Reprompt.Get().Open {
+		t.Fatal("prompt survived item change")
+	}
+	app.Post(stale)
+	app.Settle()
 	if id := m.TOTPRevealedID.Get(); id != "" {
 		t.Fatalf("approval for c-github revealed %q", id)
 	}

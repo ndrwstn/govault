@@ -56,8 +56,14 @@ func TestRecordRepromptBoundToSelectionAndAccess(t *testing.T) {
 	if copies.Load() != 0 {
 		t.Fatal("copied before reprompt")
 	}
+	stale := m.Reprompt.Get().OnAllow
 	app.Post(func() { m.SelectCipher(cx, "license") })
-	verifyReprompt(app, m)
+	app.Settle()
+	if m.Reprompt.Get().Open {
+		t.Fatal("prompt survived item change")
+	}
+	app.Post(stale)
+	app.Settle()
 	selectBank()
 	app.Press("id:detail-accountNumber-copy")
 	app.WaitUntil(time.Second, func() bool { return m.Reprompt.Get().Open })

@@ -116,7 +116,7 @@ func EditorPaneView(cx *core.Scope, m *AppModel) core.Node {
 									}))
 								}
 								rows = append(rows,
-									formRow(locales.Name(cx), draftInput(m, "editor-name", locales.Required(cx), func(d *EditDraft) string { return d.Name }, func(d *EditDraft, v string) { d.Name = v })),
+									formRow(locales.Name(cx), draftField(m, base.Input{TestID: "editor-name", Placeholder: locales.Required(cx), AutoFocus: true}, func(d *EditDraft) string { return d.Name }, func(d *EditDraft, v string) { d.Name = v })),
 									formRow(locales.Folder(cx), core.Dynamic(func(cx *core.Scope) core.Node {
 										opts := []ui.Option[string]{{Value: "", Label: locales.NoFolder(cx)}}
 										for _, f := range m.Folders.Get() {
@@ -252,6 +252,7 @@ func draftCount(cx *core.Scope, m *AppModel, n func(*EditDraft) int) *core.Memo[
 }
 
 func editorLoginFields(cx *core.Scope, m *AppModel, showPW *core.Signal[bool]) core.Node {
+	var addingURI bool
 	uriCount := draftCount(cx, m, func(d *EditDraft) int { return len(d.URIs) })
 	return core.View{
 		Class: "gap-5",
@@ -303,6 +304,8 @@ func editorLoginFields(cx *core.Scope, m *AppModel, showPW *core.Signal[bool]) c
 			},
 			section(locales.Websites(cx), core.Dynamic(func(cx *core.Scope) core.Node {
 				n := uriCount.Get()
+				focusLast := addingURI
+				addingURI = false
 				rows := make([]core.Node, 0, n+1)
 				for i := range n {
 					idx := i
@@ -317,6 +320,7 @@ func editorLoginFields(cx *core.Scope, m *AppModel, showPW *core.Signal[bool]) c
 										Class:         "flex-1 min-w-[180px]",
 										Disabled:      m.EditBusy.Get,
 										TestID:        fmt.Sprintf("editor-uri-%d", idx),
+										AutoFocus:     focusLast && idx == n-1,
 										Placeholder:   "https://example.com",
 										NoAutoCorrect: true,
 										Value: func() string {
@@ -348,7 +352,10 @@ func editorLoginFields(cx *core.Scope, m *AppModel, showPW *core.Signal[bool]) c
 					})
 				}
 				rows = append(rows, addRow(m, "editor-add-uri", locales.AddWebsite(cx), func() {
-					m.MutateDraft(func(d *EditDraft) { d.URIs = append(d.URIs, EditURIDraft{}) })
+					m.MutateDraft(func(d *EditDraft) {
+						addingURI = true
+						d.URIs = append(d.URIs, EditURIDraft{})
+					})
 				}))
 				return card(rows...)
 			})),
@@ -614,14 +621,19 @@ func (m *AppModel) GenerateDraftSSHKey() {
 }
 
 func editorCustomFieldsSection(cx *core.Scope, m *AppModel) core.Node {
+	var addingField bool
 	fieldCount := draftCount(cx, m, func(d *EditDraft) int { return len(d.Fields) })
 	return section(locales.CustomFields(cx), core.Dynamic(func(cx *core.Scope) core.Node {
 		n := fieldCount.Get()
+		focusLast := addingField
+		addingField = false
 		rows := make([]core.Node, 0, n+1)
 		for i := range n {
 			idx := i
-			field := func(get func(EditFieldDraft) string, set func(*EditFieldDraft, string), placeholder string) core.Node {
+			field := func(part string, get func(EditFieldDraft) string, set func(*EditFieldDraft, string), placeholder string) core.Node {
 				return flexed(sizedInput(base.Input{
+					TestID:        fmt.Sprintf("editor-field-%d-%s", idx, part),
+					AutoFocus:     focusLast && idx == n-1 && part == "name",
 					Disabled:      m.EditBusy.Get,
 					Placeholder:   placeholder,
 					NoAutoCorrect: true,
@@ -666,8 +678,8 @@ func editorCustomFieldsSection(cx *core.Scope, m *AppModel) core.Node {
 							})
 						},
 					},
-					field(func(f EditFieldDraft) string { return f.Name }, func(f *EditFieldDraft, v string) { f.Name = v }, locales.FieldName(cx)),
-					field(func(f EditFieldDraft) string { return f.Value }, func(f *EditFieldDraft, v string) { f.Value = v }, locales.FieldValue(cx)),
+					field("name", func(f EditFieldDraft) string { return f.Name }, func(f *EditFieldDraft, v string) { f.Name = v }, locales.FieldName(cx)),
+					field("value", func(f EditFieldDraft) string { return f.Value }, func(f *EditFieldDraft, v string) { f.Value = v }, locales.FieldValue(cx)),
 					removeButton(cx, m, locales.RemoveField(cx), func() {
 						m.MutateDraft(func(d *EditDraft) {
 							if idx < len(d.Fields) {
@@ -679,7 +691,10 @@ func editorCustomFieldsSection(cx *core.Scope, m *AppModel) core.Node {
 			})
 		}
 		rows = append(rows, addRow(m, "editor-add-field", locales.AddField(cx), func() {
-			m.MutateDraft(func(d *EditDraft) { d.Fields = append(d.Fields, EditFieldDraft{Type: 0}) })
+			m.MutateDraft(func(d *EditDraft) {
+				addingField = true
+				d.Fields = append(d.Fields, EditFieldDraft{})
+			})
 		}))
 		return card(rows...)
 	}))
@@ -726,28 +741,24 @@ func usernameField(cx *core.Scope, m *AppModel) core.Node {
 }
 
 func draftInput(m *AppModel, testID, placeholder string, get func(*EditDraft) string, set func(*EditDraft, string)) core.Node {
-	return draftInputClass(m, testID, placeholder, "", get, set)
+	return draftField(m, base.Input{TestID: testID, Placeholder: placeholder}, get, set)
 }
 
 func draftInputMono(m *AppModel, testID, placeholder string, get func(*EditDraft) string, set func(*EditDraft, string)) core.Node {
-	return draftInputClass(m, testID, placeholder, "font-mono", get, set)
+	return draftField(m, base.Input{TestID: testID, Placeholder: placeholder, Class: "font-mono"}, get, set)
 }
 
-func draftInputClass(m *AppModel, testID, placeholder, class string, get func(*EditDraft) string, set func(*EditDraft, string)) core.Node {
-	return flexed(sizedInput(base.Input{
-		TestID:        testID,
-		Class:         class,
-		Placeholder:   placeholder,
-		NoAutoCorrect: true,
-		Value: func() string {
-			if d := m.EditDraft.Get(); d != nil {
-				return get(d)
-			}
-			return ""
-		},
-		OnChange: func(v string) {
-			m.MutateDraft(func(d *EditDraft) { set(d, v) })
-		},
-		Disabled: m.EditBusy.Get,
-	}, editorFieldHeight))
+func draftField(m *AppModel, in base.Input, get func(*EditDraft) string, set func(*EditDraft, string)) core.Node {
+	in.NoAutoCorrect = true
+	in.Disabled = m.EditBusy.Get
+	in.Value = func() string {
+		if d := m.EditDraft.Get(); d != nil {
+			return get(d)
+		}
+		return ""
+	}
+	in.OnChange = func(v string) {
+		m.MutateDraft(func(d *EditDraft) { set(d, v) })
+	}
+	return flexed(sizedInput(in, editorFieldHeight))
 }

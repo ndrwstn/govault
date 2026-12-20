@@ -77,6 +77,9 @@ func signInView(cx *core.Scope, m *AppModel) core.Node {
 	// when the user picks one: typing a URL that happens to read as a
 	// cloud server stays self-hosted.
 	m.LoginPreset.Set(ServerPresetOf(m.LoginServer.GetUntracked()))
+	var email, password core.Ref
+	needServer := strings.TrimSpace(m.LoginServer.GetUntracked()) == "" && !core.Untracked(cx, m.serverLocked)
+	needEmail := !core.Untracked(cx, m.signInPinned) && strings.TrimSpace(m.LoginEmail.GetUntracked()) == ""
 	return authScreen("login-screen", []core.Node{
 		core.View{
 			Class: "items-center gap-2.5 pb-1",
@@ -97,7 +100,15 @@ func signInView(cx *core.Scope, m *AppModel) core.Node {
 					When: func() bool { return m.LoginPreset.Get() == PresetSelfHosted },
 					Then: func(cx *core.Scope) core.Node {
 						return formField(locales.ServerURL(cx), authInput(base.Input{
-							TestID:        "login-server",
+							TestID:    "login-server",
+							AutoFocus: needServer,
+							OnSubmit: func(string) {
+								if m.signInPinned() {
+									password.Focus()
+								} else {
+									email.Focus()
+								}
+							},
 							Placeholder:   "https://vault.example.com",
 							NoAutoCorrect: true,
 							Value:         m.LoginServer.Get,
@@ -108,6 +119,9 @@ func signInView(cx *core.Scope, m *AppModel) core.Node {
 				},
 				formField(locales.Email(cx), authInput(base.Input{
 					TestID:        "login-email",
+					Ref:           &email,
+					AutoFocus:     !needServer && needEmail,
+					OnSubmit:      func(string) { password.Focus() },
 					Placeholder:   locales.EmailPlaceholder(cx),
 					NoAutoCorrect: true,
 					Value:         m.LoginEmail.Get,
@@ -116,6 +130,8 @@ func signInView(cx *core.Scope, m *AppModel) core.Node {
 				})),
 				formField(locales.MasterPassword(cx), m.passwordField(cx, base.Input{
 					TestID:        "login-password",
+					Ref:           &password,
+					AutoFocus:     !needServer && !needEmail,
 					Placeholder:   locales.Required(cx),
 					NoAutoCorrect: true,
 					Value:         m.LoginPassword.Get,

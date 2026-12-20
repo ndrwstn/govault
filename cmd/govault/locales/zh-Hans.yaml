@@ -316,9 +316,7 @@ address: 地址
 copyAddress: 复制地址
 socialSecurityNumber: 社会保障号码
 passportNumber: 护照号码
-copyPassportNumber: 复制护照号码
 licenseNumber: 驾驶证号码
-copyLicenseNumber: 复制驾驶证号码
 documents: 证件
 customFields: 自定义字段
 notes: 备注
@@ -500,8 +498,6 @@ attachFile: 添加附件
 attachButton: 添加
 downloadFile: "下载 {file}"
 deleteFile: "删除 {file}"
-saveAttachmentTitle: 保存附件
-saveHere: 保存到此处
 downloadFailed: 下载失败
 attachmentSaved: 附件已保存
 couldNotOpenFile: 无法打开文件
@@ -696,7 +692,6 @@ clearCopiedSecretsDetail: 如果剪贴板中仍保留已复制的内容，则在
 concealedClipboard: 私密剪贴板
 concealedClipboardDetail: 标记机密信息，使剪贴板管理器跳过记录。
 concealedActive: 已启用
-macOSOnly: 仅限 macOS
 menuBar: 菜单栏
 tray: 系统托盘
 showMenuBarIcon: 显示菜单栏图标

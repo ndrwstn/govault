@@ -198,7 +198,6 @@ func (s *DesktopShell) platformHooks(secrets store.SecretStore) govaultui.Platfo
 		ReleaseSecureInput: ReleaseSecureInput,
 		SleepLockSupported: sleepLockSupported,
 		Favicons:           s.favicons,
-		ChooseSavePath:     chooseSavePath,
 	}
 	if s.sshAgent != nil {
 		hooks.SSHAgent = s.sshAgent

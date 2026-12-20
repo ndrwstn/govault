@@ -233,7 +233,7 @@ func SettingsView(cx *core.Scope, m *AppModel) core.Node {
 									if m.Hooks.IsClipboardConcealed != nil && m.Hooks.IsClipboardConcealed() {
 										return locales.ConcealedActive(cx)
 									}
-									return locales.MacOSOnly(cx)
+									return locales.NotAvailable(cx)
 								},
 								VariantFunc: func() ui.BadgeVariant {
 									if m.Hooks.IsClipboardConcealed != nil && m.Hooks.IsClipboardConcealed() {

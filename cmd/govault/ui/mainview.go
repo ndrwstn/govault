@@ -21,6 +21,7 @@ func MainWindowView(cx *core.Scope, m *AppModel) core.Node {
 	window := cx.CurrentWindow()
 	cx.Cleanup(func() {
 		if m.windowScope == cx {
+			m.CloseReprompt()
 			m.finishSSHApproval(false)
 			m.closeLocalUnlockSetup()
 			m.windowScope = nil
@@ -99,26 +100,34 @@ func bindMainWindowShortcuts(cx *core.Scope, m *AppModel) {
 			m.SaveDraft(cx)
 		}
 	})
-	cx.OnKeyWith("escape", core.KeyOptions{When: core.KeyAlways}, func() {
-		if m.draggingItems() {
+	cx.OnBackPress(func() bool {
+		switch {
+		case m.draggingItems():
 			m.cancelItemDrag()
-			return
+		case m.LockState.Get() != state.StatusUnlocked:
+			return false
+		case m.searchComposing:
+			m.SearchRef.Focus()
+		case m.SearchRef.HoldsFocus():
+			if m.SearchQuery.Get() != "" {
+				m.SetSearchQuery("")
+				// AppKit resigns the field after forwarding Escape as Back.
+				m.SearchRef.Focus()
+			} else {
+				m.listRef.Focus()
+			}
+		case m.EditMode.Get():
+			if !m.EditBusy.Get() {
+				m.CancelEdit(cx)
+			}
+		case m.Route.Get() == RouteVault && m.MultiSelected():
+			m.ClearSelection()
+		case m.Route.Get() == RouteVault && m.SearchQuery.Get() != "":
+			m.SetSearchQuery("")
+		default:
+			return false
 		}
-		if m.LockState.Get() == state.StatusUnlocked && m.EditMode.Get() {
-			m.CancelEdit(cx)
-		}
-	})
-	cx.OnKeyWith("mod+c", core.KeyOptions{When: core.KeyNotEditing}, func() {
-		if m.LockState.Get() != state.StatusUnlocked || m.Route.Get() != RouteVault || m.EditMode.Get() {
-			return
-		}
-		c := m.ActiveCipher.Get()
-		if c == nil || c.Login == nil || c.Login.Password == "" || m.PasswordHidden(c) {
-			return
-		}
-		m.GateReprompt(cx, c, RepromptCopyPassword, func() {
-			m.CopySecretValue(locales.PasswordCopied(cx), c.Login.Password)
-		})
+		return true
 	})
 	cx.OnKeyWith("mod+shift+u", core.KeyOptions{When: core.KeyAlways}, func() {
 		if m.LockState.Get() != state.StatusUnlocked || m.Route.Get() != RouteVault || m.EditMode.Get() {
@@ -158,25 +167,9 @@ func bindMainWindowShortcuts(cx *core.Scope, m *AppModel) {
 			m.GuardDirty(cx, func() { m.Route.Set(RouteSettings) })
 		}
 	})
-	// The list moves its selection with the arrows, Shift and Cmd/Ctrl-A
-	// itself; Esc and Delete act on what it holds.
-	listKeys := func() bool {
-		return m.LockState.Get() == state.StatusUnlocked && m.Route.Get() == RouteVault && !m.EditMode.Get() && !m.draggingItems()
-	}
-	cx.OnKeyWith("escape", core.KeyOptions{When: core.KeyNotEditing}, func() {
-		// This binding shadows the window-wide Escape above while not
-		// editing, so a drag in flight is cancelled here.
-		if m.draggingItems() {
-			m.cancelItemDrag()
-			return
-		}
-		if listKeys() && m.MultiSelected() {
-			m.ClearSelection()
-		}
-	})
 	for _, key := range []string{"backspace", "delete"} {
-		cx.OnKeyWith(key, core.KeyOptions{When: core.KeyNotEditing}, func() {
-			if listKeys() && m.ListSelection.Len() > 0 && m.listRef.HoldsFocus() {
+		cx.OnKeyWith(key, core.KeyOptions{When: core.KeyNotEditing, FocusWithin: &m.listRef}, func() {
+			if m.LockState.Get() == state.StatusUnlocked && m.Route.Get() == RouteVault && !m.draggingItems() {
 				m.ConfirmTrashSelection()
 			}
 		})
@@ -192,22 +185,22 @@ func repromptDialog(m *AppModel) core.Node {
 				m.CloseReprompt()
 			}
 		},
-		OnConfirm: m.SubmitReprompt,
-		Title:     locales.RepromptTitle(m.Scope),
+		Title: locales.RepromptTitle(m.Scope),
 		DescriptionFunc: func() string {
 			return locales.RepromptPrompt(m.Scope, string(m.Reprompt.Get().Action))
 		},
 		Children: []core.Node{
 			ui.Input{
-				TestID:        "reprompt-password",
-				OnBlur:        m.settleSecureInput,
-				Placeholder:   locales.MasterPassword(m.Scope),
-				Masked:        true,
-				AutoFocus:     true,
-				NoAutoCorrect: true,
-				Value:         m.RepromptPW.Get,
-				OnChange:      m.RepromptPW.Set,
-				OnSubmit:      func(string) { m.SubmitReprompt() },
+				TestID:         "reprompt-password",
+				SubmitBehavior: core.SubmitBehaviorSubmit,
+				OnBlur:         m.settleSecureInput,
+				Placeholder:    locales.MasterPassword(m.Scope),
+				Masked:         true,
+				AutoFocus:      true,
+				NoAutoCorrect:  true,
+				Value:          m.RepromptPW.Get,
+				OnChange:       m.RepromptPW.Set,
+				OnSubmit:       func(string) { m.SubmitReprompt() },
 			},
 			core.Show{
 				When: func() bool { return m.RepromptError.Get() != "" },
@@ -239,15 +232,16 @@ func repromptDialog(m *AppModel) core.Node {
 func backupDialog(cx *core.Scope, m *AppModel) core.Node {
 	input := func(testID, placeholder string, value *core.Signal[string], autoFocus bool) core.Node {
 		return ui.Input{
-			TestID:        testID,
-			OnBlur:        m.settleSecureInput,
-			Placeholder:   placeholder,
-			Masked:        true,
-			AutoFocus:     autoFocus,
-			NoAutoCorrect: true,
-			Value:         value.Get,
-			OnChange:      value.Set,
-			OnSubmit:      func(string) { m.ConfirmBackupDialog(cx) },
+			TestID:         testID,
+			SubmitBehavior: core.SubmitBehaviorSubmit,
+			OnBlur:         m.settleSecureInput,
+			Placeholder:    placeholder,
+			Masked:         true,
+			AutoFocus:      autoFocus,
+			NoAutoCorrect:  true,
+			Value:          value.Get,
+			OnChange:       value.Set,
+			OnSubmit:       func(string) { m.ConfirmBackupDialog(cx) },
 		}
 	}
 	return ui.Dialog{
@@ -258,7 +252,6 @@ func backupDialog(cx *core.Scope, m *AppModel) core.Node {
 				m.CloseBackupDialog()
 			}
 		},
-		OnConfirm: func() { m.ConfirmBackupDialog(cx) },
 		TitleFunc: func() string {
 			if m.BackupDialog.Get() == BackupImport {
 				return locales.BackupPasswordTitle(cx)
@@ -315,7 +308,6 @@ func folderDialog(m *AppModel) core.Node {
 				m.FolderDialog.Set(FolderModal{})
 			}
 		},
-		OnConfirm: m.SaveFolderModal,
 		TitleFunc: func() string {
 			if m.FolderDialog.Get().FolderID == "" {
 				return locales.NewFolder(m.Scope)
@@ -324,10 +316,11 @@ func folderDialog(m *AppModel) core.Node {
 		},
 		Children: []core.Node{
 			ui.Input{
-				TestID:      "folder-name-input",
-				Placeholder: locales.FolderName(m.Scope),
-				AutoFocus:   true,
-				Value:       func() string { return m.FolderDialog.Get().Name },
+				TestID:         "folder-name-input",
+				SubmitBehavior: core.SubmitBehaviorSubmit,
+				Placeholder:    locales.FolderName(m.Scope),
+				AutoFocus:      true,
+				Value:          func() string { return m.FolderDialog.Get().Name },
 				OnChange: func(v string) {
 					dlg := m.FolderDialog.Get()
 					dlg.Name = v

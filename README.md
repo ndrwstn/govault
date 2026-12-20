@@ -154,7 +154,7 @@ On a free bitwarden.com account, GoVault shows the verification codes of your lo
 - In **Settings → Security**, confirm your master password to set a device-local **app password** (or numeric PIN) for offline unlock. It expires when GoVault exits unless you opt to keep it in the system credential store. Five failed attempts disable app password unlock; use your master password instead. A short PIN has no hardware-backed guess protection.
 - Locks after inactivity and, on macOS, when the Mac sleeps or the screen locks.
 - Master password reprompt for sensitive items: revealing, copying, editing and showing verification codes ask again.
-- Copied secrets clear themselves from the clipboard. On macOS they are marked concealed and transient so clipboard managers skip them.
+- Copied secrets clear after the configured timeout. GoVault marks them concealed and transient on macOS, excludes them from Windows clipboard history and cloud sync, and asks Linux clipboard managers such as KDE Klipper not to store them.
 - Releases macOS Secure Event Input as soon as a password field no longer needs it.
 
 **Your vault**

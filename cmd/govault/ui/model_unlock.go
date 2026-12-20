@@ -497,7 +497,7 @@ func (m *AppModel) clearUnlockedUI() {
 	m.GenResult.Set("")
 	m.PasswordGenOpen.Set(false)
 	m.EditBusy.Set(false)
-	m.RepromptBusy.Set(false)
+	m.CloseReprompt()
 	m.finishSSHApproval(false)
 	if m.Hooks.SSHAgent != nil {
 		if m.Core.Status() == state.StatusLocked {
@@ -506,9 +506,6 @@ func (m *AppModel) clearUnlockedUI() {
 			m.Hooks.SSHAgent.Clear()
 		}
 	}
-	m.Reprompt.Set(RepromptModal{})
-	m.RepromptPW.Set("")
-	m.RepromptError.Set("")
 	m.AttachmentBusy.Set("")
 	m.TrashBusy.Set(false)
 	m.clearBackupState()
@@ -644,29 +641,55 @@ func (m *AppModel) GateReprompt(cx *core.Scope, cipher *state.Cipher, action Rep
 		}
 	})
 	if m.CanUseBiometric() && m.Prefs.Get().BiometricEnabled {
+		if m.pendingBiometric != nil {
+			return
+		}
+		seq := m.repromptSeq
 		m.authenticate(cx, locales.RepromptBiometricReason(m.Scope, string(action)), func(res core.BiometricResult) {
+			if seq != m.repromptSeq || !m.StillUnlocked(gen) {
+				return
+			}
+			m.repromptBiometric = nil
 			if res == core.BiometricSuccess {
 				onAllow()
 			} else if res != core.BiometricCancelled {
 				m.openRepromptDialog(action, onAllow)
 			}
 		})
+		m.repromptBiometric = m.pendingBiometric
 		return
 	}
 	m.openRepromptDialog(action, onAllow)
 }
 
 func (m *AppModel) openRepromptDialog(action RepromptAction, onAllow func()) {
+	m.repromptSeq++
+	seq, gen := m.repromptSeq, m.LockGeneration()
+	m.RepromptBusy.Set(false)
 	m.RepromptPW.Set("")
 	m.RepromptError.Set("")
 	m.Reprompt.Set(RepromptModal{
-		Open:    true,
-		Action:  action,
-		OnAllow: onAllow,
+		Open:   true,
+		Action: action,
+		OnAllow: func() {
+			if seq != m.repromptSeq || !m.StillUnlocked(gen) {
+				return
+			}
+			m.CloseReprompt()
+			if onAllow != nil {
+				onAllow()
+			}
+		},
 	})
 }
 
 func (m *AppModel) CloseReprompt() {
+	m.repromptSeq++
+	if prompt := m.repromptBiometric; prompt != nil {
+		m.repromptBiometric = nil
+		prompt.cancel()
+	}
+	m.RepromptBusy.Set(false)
 	m.RepromptPW.Set("")
 	m.RepromptError.Set("")
 	m.Reprompt.Set(RepromptModal{})
@@ -674,7 +697,7 @@ func (m *AppModel) CloseReprompt() {
 }
 
 func (m *AppModel) SubmitReprompt() {
-	if m.RepromptBusy.Get() {
+	if !m.Reprompt.Get().Open || m.RepromptBusy.Get() {
 		return
 	}
 	pw := m.RepromptPW.Get()
@@ -690,6 +713,7 @@ func (m *AppModel) SubmitReprompt() {
 	m.RepromptBusy.Set(true)
 	m.RepromptError.Set("")
 	pwBytes := []byte(pw)
+	seq, gen := m.repromptSeq, m.LockGeneration()
 	cb := m.Reprompt.Get().OnAllow
 	accountID := m.Core.Account().ID
 
@@ -697,17 +721,15 @@ func (m *AppModel) SubmitReprompt() {
 		defer crypto.ZeroBytes(pwBytes)
 		err := m.Hooks.VerifyMasterPassword(accountID, pwBytes)
 		m.Scope.Post(func() {
+			if seq != m.repromptSeq || !m.StillUnlocked(gen) {
+				return
+			}
 			m.RepromptBusy.Set(false)
 			if err != nil {
 				m.RepromptError.Set(locales.IncorrectMasterPassword(m.Scope))
 				return
 			}
-			m.RepromptPW.Set("")
-			m.Reprompt.Set(RepromptModal{})
-			m.ReleaseSecureInput()
-			if cb != nil {
-				cb()
-			}
+			cb()
 		})
 	}()
 }

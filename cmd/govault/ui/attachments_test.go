@@ -27,13 +27,17 @@ func TestAttachmentsCardUploadDownloadDelete(t *testing.T) {
 	var root *core.Scope
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		root = cx
-		model = NewAppModel(cx, svc, PlatformHooks{
-			ChooseSavePath: func(_ string, done func(string, bool, error)) { done(saved, true, nil) },
-		})
+		model = NewAppModel(cx, svc, PlatformHooks{})
 		model.MainWinVisible.Set(true)
 		model.RefreshVaultData()
 		return MainWindowView(cx, model)
-	}, nsgotest.Size(1100, 900))
+	}, nsgotest.Size(1100, 900), nsgotest.Environment(core.Environment{OS: core.OSWindows, Idiom: core.IdiomDesktop}))
+	app.SaveFile = func(s nsgotest.FileSave) string {
+		if !s.ChooseOnly || s.Name != "codes.txt" || len(s.Data) != 0 {
+			t.Error("expected a destination-only picker for codes.txt")
+		}
+		return saved
+	}
 	app.PickFiles = func(nsgotest.FilePick) []core.File {
 		return []core.File{{Name: "invoice.pdf", Size: 8, Path: upload}}
 	}

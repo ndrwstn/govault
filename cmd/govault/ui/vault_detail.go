@@ -170,6 +170,18 @@ func DetailPaneView(cx *core.Scope, m *AppModel) core.Node {
 }
 
 func detailContent(cx *core.Scope, m *AppModel, c *state.Cipher) core.Node {
+	hasSelection := core.NewSignal(cx, false)
+	cx.Effect(func() {
+		// A registered shortcut would swallow the native selection's Copy.
+		if hasSelection.Get() || c.Login == nil || c.Login.Password == "" || m.PasswordHidden(c) {
+			return
+		}
+		cx.OnKeyWith("mod+c", core.KeyOptions{When: core.KeyNotEditing}, func() {
+			m.GateReprompt(cx, c, RepromptCopyPassword, func() {
+				m.CopySecretValue(locales.PasswordCopied(cx), c.Login.Password)
+			})
+		})
+	})
 	isTrash := c.DeletedDate != nil
 	offline := func() bool { return m.SyncState.Get() == SyncOffline }
 	copyPlain := func(copiedTitle, v string) func() { return func() { m.CopyPlainValue(copiedTitle, v) } }
@@ -184,6 +196,7 @@ func detailContent(cx *core.Scope, m *AppModel, c *state.Cipher) core.Node {
 		var rows []core.Node
 		if c.Login.Username != "" {
 			rows = append(rows, fieldRow(locales.Username(cx), fieldOpts{
+				testID:  "detail-username",
 				value:   staticValue(c.Login.Username),
 				actions: []core.Node{actionIcon(cx, "detail-copy-user", locales.CopyUsername(cx), lucide.Copy, copyPlain(locales.UsernameCopied(cx), c.Login.Username))},
 			}))
@@ -200,6 +213,7 @@ func detailContent(cx *core.Scope, m *AppModel, c *state.Cipher) core.Node {
 			}
 			rows = append(rows, fieldRow(locales.Password(cx), fieldOpts{
 				testID:  "detail-password-value",
+				secret:  true,
 				warning: warning,
 				mono:    true,
 				spans: func() []core.Span {
@@ -313,6 +327,7 @@ func detailContent(cx *core.Scope, m *AppModel, c *state.Cipher) core.Node {
 		if c.Card.Number != "" {
 			rows = append(rows, fieldRow(locales.CardNumber(cx), fieldOpts{
 				testID: "detail-card-number",
+				secret: true,
 				mono:   true,
 				value: func() string {
 					if m.RevealCard.Get() {
@@ -400,25 +415,21 @@ func detailContent(cx *core.Scope, m *AppModel, c *state.Cipher) core.Node {
 			}))))
 		}
 		var docs []core.Node
-		if id.SSN != "" {
-			docs = append(docs, secretRow(cx, m, c, locales.SocialSecurityNumber(cx), id.SSN, "detail-ssn", RepromptRevealSSN, false, nil, func() {
-				m.GateReprompt(cx, c, RepromptCopySSN, func() { m.CopySecretValue(locales.SsnCopied(cx), id.SSN) })
+		document := func(label, value, testID, copied string, reveal, copyAction RepromptAction) {
+			if value == "" {
+				return
+			}
+			if m.PasswordHidden(c) {
+				docs = append(docs, fieldRow(label, fieldOpts{testID: testID, value: staticValue(locales.HiddenByOrganization(cx))}))
+				return
+			}
+			docs = append(docs, secretRow(cx, m, c, label, value, testID, reveal, false, nil, func() {
+				m.GateReprompt(cx, c, copyAction, func() { m.CopySecretValue(copied, value) })
 			}))
 		}
-		if id.PassportNumber != "" {
-			docs = append(docs, fieldRow(locales.PassportNumber(cx), fieldOpts{
-				mono:    true,
-				value:   staticValue(id.PassportNumber),
-				actions: []core.Node{actionIcon(cx, "", locales.CopyPassportNumber(cx), lucide.Copy, func() { m.CopySecretValue(locales.PassportNumberCopied(cx), id.PassportNumber) })},
-			}))
-		}
-		if id.LicenseNumber != "" {
-			docs = append(docs, fieldRow(locales.LicenseNumber(cx), fieldOpts{
-				mono:    true,
-				value:   staticValue(id.LicenseNumber),
-				actions: []core.Node{actionIcon(cx, "", locales.CopyLicenseNumber(cx), lucide.Copy, func() { m.CopySecretValue(locales.LicenseNumberCopied(cx), id.LicenseNumber) })},
-			}))
-		}
+		document(locales.SocialSecurityNumber(cx), id.SSN, "detail-ssn", locales.SsnCopied(cx), RepromptRevealSSN, RepromptCopySSN)
+		document(locales.PassportNumber(cx), id.PassportNumber, "detail-passportNumber", locales.PassportNumberCopied(cx), RepromptRevealField, RepromptCopyField)
+		document(locales.LicenseNumber(cx), id.LicenseNumber, "detail-licenseNumber", locales.LicenseNumberCopied(cx), RepromptRevealField, RepromptCopyField)
 		if len(docs) > 0 {
 			blocks = append(blocks, section(locales.Documents(cx), card(docs...)))
 		}
@@ -478,7 +489,10 @@ func detailContent(cx *core.Scope, m *AppModel, c *state.Cipher) core.Node {
 				Class: "flex-1",
 				Children: []core.Node{
 					core.View{
-						Class: "w-full max-w-[680px] self-center px-7 pt-6 pb-8 gap-5",
+						TestID:          "detail-content",
+						Selectable:      true,
+						OnTextSelection: func(s core.TextSelection) { hasSelection.Set(s.Text != "") },
+						Class:           "w-full max-w-[680px] self-center px-7 pt-6 pb-8 gap-5",
 						Children: append([]core.Node{
 							detailHeader(cx, m, c, isTrash, offline),
 						}, blocks...),
@@ -768,7 +782,8 @@ func totpRow(cx *core.Scope, m *AppModel, c *state.Cipher) core.Node {
 						Class: "flex-row items-center gap-3",
 						Children: []core.Node{
 							core.Text{
-								TestID: "detail-totp-code",
+								TestID:     "detail-totp-code",
+								Selectable: core.SelectableOff,
 								ClassFunc: func() string {
 									if urgent() {
 										return "text-[22px] font-mono font-semibold tracking-[1px] text-gv-danger tabular-nums"
@@ -909,7 +924,8 @@ func cardVisual(m *AppModel, c *state.Cipher) core.Node {
 						},
 					},
 					core.Text{
-						Class: "font-mono",
+						Class:      "font-mono",
+						Selectable: core.SelectableOff,
 						ContentFunc: func() string {
 							if m.RevealCard.Get() {
 								return c.Card.Number

@@ -316,9 +316,7 @@ address: 住所
 copyAddress: 住所をコピー
 socialSecurityNumber: 社会保障番号
 passportNumber: パスポート番号
-copyPassportNumber: パスポート番号をコピー
 licenseNumber: 免許証番号
-copyLicenseNumber: 免許証番号をコピー
 documents: 身分証明書
 customFields: カスタムフィールド
 notes: メモ
@@ -500,8 +498,6 @@ attachFile: ファイルを添付
 attachButton: 添付
 downloadFile: "{file} をダウンロード"
 deleteFile: "{file} を削除"
-saveAttachmentTitle: 添付ファイルを保存
-saveHere: ここに保存
 downloadFailed: ダウンロードに失敗しました
 attachmentSaved: 添付ファイルを保存しました
 couldNotOpenFile: ファイルを開けませんでした
@@ -696,7 +692,6 @@ clearCopiedSecretsDetail: コピーした値がクリップボードに残って
 concealedClipboard: プライベートクリップボード
 concealedClipboardDetail: クリップボード管理アプリに記録されないようマークします。
 concealedActive: 有効
-macOSOnly: macOS のみ
 menuBar: メニューバー
 tray: トレイ
 showMenuBarIcon: メニューバーアイコンを表示

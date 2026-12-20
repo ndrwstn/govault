@@ -66,9 +66,6 @@ type PlatformHooks struct {
 	HasPersistentHello     func(accountID string) bool
 	SessionKeyAvailable    func(string) bool
 	ClearSessionKey        func()
-	// ChooseSavePath asks where to save a file without creating or changing
-	// it. done may run on any goroutine.
-	ChooseSavePath func(name string, done func(path string, ok bool, err error))
 	// CommandLineTool installs the bundled gv command; nil where the app
 	// does not manage it (only macOS does).
 	CommandLineTool CommandLineTool
@@ -161,21 +158,21 @@ type AppModel struct {
 	LockPasswordRef  core.Ref
 	localUnlock      *localUnlockUI
 
-	SidebarFilter *core.Signal[state.SearchFilter]
-	SearchQuery   *core.Signal[string]
-	SearchRef     core.Ref
-	Folders       *core.Signal[[]state.Folder]
-	Organizations *core.Signal[[]state.Organization]
-	Collections   *core.Signal[[]state.Collection]
-	AllCounts     *core.Signal[VaultCounts]
-	Health        *core.Signal[health.Report]
-	FilteredItems *core.Collection[string, state.CipherSummary]
-	SelectedID    *core.Signal[string]
-	// ListSelection is the items chosen in the list (selection.go).
+	SidebarFilter   *core.Signal[state.SearchFilter]
+	SearchQuery     *core.Signal[string]
+	SearchRef       core.Ref
+	searchComposing bool
+	Folders         *core.Signal[[]state.Folder]
+	Organizations   *core.Signal[[]state.Organization]
+	Collections     *core.Signal[[]state.Collection]
+	AllCounts       *core.Signal[VaultCounts]
+	Health          *core.Signal[health.Report]
+	FilteredItems   *core.Collection[string, state.CipherSummary]
+	SelectedID      *core.Signal[string]
 	// LoginPreset is the server choice on the sign-in screen (login.go).
-	LoginPreset   *core.Signal[ServerPreset]
-	ListSelection *base.Selection
-	// listRef is the list pane, whose keyboard focus Delete needs.
+	LoginPreset *core.Signal[ServerPreset]
+	// ListSelection is the items chosen in the list (selection.go).
+	ListSelection                   *base.Selection
 	listRef                         core.Ref
 	itemListRef                     core.Ref
 	itemListOffset, preSearchOffset core.Point
@@ -225,10 +222,12 @@ type AppModel struct {
 	// the Generator's choices and GenResult.
 	PasswordGenOpen *core.Signal[bool]
 
-	Reprompt      *core.Signal[RepromptModal]
-	RepromptPW    *core.Signal[string]
-	RepromptError *core.Signal[string]
-	RepromptBusy  *core.Signal[bool]
+	Reprompt          *core.Signal[RepromptModal]
+	RepromptPW        *core.Signal[string]
+	RepromptError     *core.Signal[string]
+	RepromptBusy      *core.Signal[bool]
+	repromptSeq       uint64
+	repromptBiometric *biometricPrompt
 
 	FolderDialog *core.Signal[FolderModal]
 	FolderError  *core.Signal[string]
@@ -435,6 +434,9 @@ func NewAppModel(app *core.Scope, coreSvc state.VaultService, hooks PlatformHook
 	app.Effect(func() {
 		id := m.SelectedID.Get()
 		app.Untrack(func() {
+			if m.Reprompt.Get().Open || m.repromptBiometric != nil {
+				m.CloseReprompt()
+			}
 			switch {
 			case id != "" && !(m.ListSelection.Len() == 1 && m.ListSelection.Has(id)):
 				m.shownIDs = []string{id}

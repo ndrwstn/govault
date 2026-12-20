@@ -316,9 +316,7 @@ address: 주소
 copyAddress: 주소 복사
 socialSecurityNumber: 주민등록번호
 passportNumber: 여권 번호
-copyPassportNumber: 여권 번호 복사
 licenseNumber: 면허 번호
-copyLicenseNumber: 면허 번호 복사
 documents: 신분증
 customFields: 사용자 지정 필드
 notes: 메모
@@ -500,8 +498,6 @@ attachFile: 파일 첨부
 attachButton: 첨부
 downloadFile: "{file} 다운로드"
 deleteFile: "{file} 삭제"
-saveAttachmentTitle: 첨부 파일 저장
-saveHere: 여기에 저장
 downloadFailed: 다운로드 실패
 attachmentSaved: 첨부 파일 저장됨
 couldNotOpenFile: 파일을 열 수 없습니다
@@ -696,7 +692,6 @@ clearCopiedSecretsDetail: 복사한 값이 클립보드에 그대로 남아 있�
 concealedClipboard: 비공개 클립보드
 concealedClipboardDetail: 클립보드 관리자가 기록하지 않도록 비밀 정보를 표시합니다.
 concealedActive: 활성
-macOSOnly: macOS 전용
 menuBar: 메뉴 막대
 tray: 트레이
 showMenuBarIcon: 메뉴 막대 아이콘 표시

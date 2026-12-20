@@ -799,6 +799,12 @@ func paneHandle(cx *core.Scope, testID string, width *core.Signal[float32], clam
 }
 
 func vaultSplitPanes(cx *core.Scope, m *AppModel, shellW *core.Signal[float32]) core.Node {
+	draftSession := core.NewMemo(cx, func() uint64 {
+		if d := m.EditDraft.Get(); d != nil {
+			return d.session
+		}
+		return 0
+	})
 	return core.View{
 		Class: "flex-1 flex-row overflow-hidden",
 		Children: []core.Node{
@@ -810,11 +816,13 @@ func vaultSplitPanes(cx *core.Scope, m *AppModel, shellW *core.Signal[float32]) 
 			core.View{
 				Class: "flex-1 bg-gv-canvas overflow-hidden",
 				Children: []core.Node{
-					core.Show{
-						When: m.EditMode.Get,
-						Then: func(cx *core.Scope) core.Node { return EditorPaneView(cx, m) },
-						Else: func(cx *core.Scope) core.Node { return DetailPaneView(cx, m) },
-					},
+					core.Dynamic(func(cx *core.Scope) core.Node {
+						if !m.EditMode.Get() {
+							return DetailPaneView(cx, m)
+						}
+						draftSession.Get()
+						return EditorPaneView(cx, m)
+					}),
 				},
 			},
 		},

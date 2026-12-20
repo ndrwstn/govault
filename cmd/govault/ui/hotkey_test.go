@@ -19,6 +19,13 @@ func TestGlobalShortcutRecorder(t *testing.T) {
 	}
 	app.Press("id:settings-global-shortcut")
 	app.Press("id:shortcut-recorder")
+	for _, k := range []string{"tab", "shift+tab"} {
+		app.Key(k)
+		if m.RecordingShortcut.Get() || app.Find("id:shortcut-recorder").Focused || m.Prefs.Get().GlobalShortcut != "" {
+			t.Fatalf("%s did not leave the recorder", k)
+		}
+		app.Press("id:shortcut-recorder")
+	}
 	app.KeyDown("ctrl")
 	app.KeyUp("ctrl")
 	app.Key("a")

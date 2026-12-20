@@ -362,8 +362,10 @@ func (m *AppModel) SetSearchQuery(q string) {
 
 func (m *AppModel) SetSidebarFilter(f state.SearchFilter) {
 	m.ResetIdleTimer()
-	m.Route.Set(RouteVault)
-	m.applySidebarFilter(f)
+	m.Scope.Batch(func() {
+		m.Route.Set(RouteVault)
+		m.applySidebarFilter(f)
+	})
 }
 
 func (m *AppModel) applySidebarFilter(f state.SearchFilter) {

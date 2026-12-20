@@ -3,98 +3,52 @@ package main
 import (
 	"testing"
 	"time"
+
+	"github.com/nsgo-dev/nsgo/core"
+	"github.com/nsgo-dev/nsgo/nsgotest"
 )
 
-func TestClearOnQuitClearsAnOwnedTimedSecret(t *testing.T) {
+func TestSensitiveClipboardExpiryAndQuit(t *testing.T) {
 	var cleared []string
-	old := clearClipboardIfOwned
-	clearClipboardIfOwned = func(s string) { cleared = append(cleared, s) }
-	t.Cleanup(func() { clearClipboardIfOwned = old })
-
-	c := &ClipboardAdapter{concealed: NewConcealedClipboard()}
-	c.mu.Lock()
-	c.owned = "hunter2"
-	c.timer = time.AfterFunc(time.Hour, func() {})
-	c.mu.Unlock()
+	var c *ClipboardAdapter
+	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
+		c = &ClipboardAdapter{scope: cx, clear: func(s string) { cleared = append(cleared, s) }}
+		return core.View{}
+	})
+	copySecret := func(d time.Duration) {
+		t.Helper()
+		app.Post(func() { c.CopySecret("secret", d) })
+		app.Settle()
+		if app.Clipboard != "secret" || !app.ClipboardSensitive {
+			t.Fatal("secret not marked sensitive")
+		}
+	}
+	copySecret(2 * time.Second)
+	app.Advance(time.Second)
+	if app.Clipboard != "secret" {
+		t.Fatal("early expiry")
+	}
+	app.Advance(time.Second)
+	if app.Clipboard != "" {
+		t.Fatal("secret did not expire")
+	}
+	copySecret(time.Second)
+	app.Post(func() { c.CopyPlain("secret"); c.ClearOnQuit() })
+	app.Advance(2 * time.Second)
+	if app.Clipboard != "secret" || app.ClipboardSensitive || len(cleared) != 0 {
+		t.Fatal("plain replacement retained expiry or quit ownership")
+	}
+	copySecret(time.Second)
+	copySecret(0)
+	app.Advance(2 * time.Second)
 	c.ClearOnQuit()
-	if len(cleared) != 1 || cleared[0] != "hunter2" {
-		t.Fatalf("cleared = %v, want the owned secret cleared at quit", cleared)
+	if app.Clipboard != "secret" || len(cleared) != 0 {
+		t.Fatal("untimed replacement retained expiry or quit ownership")
 	}
+	copySecret(time.Minute)
 	c.ClearOnQuit()
-	if len(cleared) != 1 {
-		t.Fatal("quit cleared the clipboard again with nothing owned")
-	}
-}
-
-func newFakeClipboard(board *string, pending *[]func()) *ClipboardAdapter {
-	return &ClipboardAdapter{
-		concealed: NewConcealedClipboard(),
-		post:      func(f func()) { *pending = append(*pending, f) },
-		read:      func(f func(string)) { *pending = append(*pending, func() { f(*board) }) },
-		write:     func(s string) { *board = s },
-		later:     func(f func()) { *pending = append(*pending, f) },
-	}
-}
-
-func run(pending *[]func()) {
-	for len(*pending) > 0 {
-		f := (*pending)[0]
-		*pending = (*pending)[1:]
-		f()
-	}
-}
-
-func (c *ClipboardAdapter) isOwned() bool {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	return c.owned != ""
-}
-
-func TestClipboardOwnershipFollowsWhatReadsProve(t *testing.T) {
-	var cleared []string
-	old := clearClipboardIfOwned
-	clearClipboardIfOwned = func(s string) { cleared = append(cleared, s) }
-	t.Cleanup(func() { clearClipboardIfOwned = old })
-
-	// Quitting while the timed clear is only queued still clears it.
-	board, pending := "hunter2", []func(){}
-	c := newFakeClipboard(&board, &pending)
-	c.owned = "hunter2"
-	c.expire("hunter2")
 	c.ClearOnQuit()
-	if len(cleared) != 1 || cleared[0] != "hunter2" {
-		t.Fatalf("quitting while the clear was queued cleared %v", cleared)
-	}
-
-	// A clear GoVault made leaves an empty clipboard, which proves nothing,
-	// so the secret stays owned and quitting clears again harmlessly.
-	board, pending = "hunter2", nil
-	c = newFakeClipboard(&board, &pending)
-	c.owned = "hunter2"
-	c.expire("hunter2")
-	run(&pending)
-	if board != "" || !c.isOwned() {
-		t.Fatalf("after the clear: clipboard %q, owned %v", board, c.isOwned())
-	}
-
-	// Windows refusing the clipboard reads as "": ownership stays and the
-	// clear is retried, up to a limit.
-	board, pending = "", nil
-	c = newFakeClipboard(&board, &pending)
-	c.owned = "hunter2"
-	c.expire("hunter2")
-	run(&pending)
-	if !c.isOwned() || c.retries != clipboardRetries {
-		t.Fatalf("after failed reads: owned %v, retries %d", c.isOwned(), c.retries)
-	}
-
-	// Only a read showing something else proves the secret was replaced.
-	board, pending = "something the user copied", nil
-	c = newFakeClipboard(&board, &pending)
-	c.owned = "hunter2"
-	c.expire("hunter2")
-	run(&pending)
-	if c.isOwned() || board != "something the user copied" {
-		t.Fatalf("after a replacement: owned %v, clipboard %q", c.isOwned(), board)
+	if len(cleared) != 1 || cleared[0] != "secret" {
+		t.Fatal("quit did not clear exactly one pending copy")
 	}
 }

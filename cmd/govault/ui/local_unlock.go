@@ -245,20 +245,21 @@ func localUnlockSetupDialog(cx *core.Scope, m *AppModel, setup *localUnlockSetup
 			m.closeLocalUnlockSetup()
 		}
 	}
-	field := func(testID, label string, value *core.Signal[string], submit func(string)) core.Node {
+	field := func(testID, label string, value *core.Signal[string], autofocus bool) core.Node {
 		return formField(label, ui.Input{
 			TestID: testID, Label: label, Masked: true, NoAutoCorrect: true, OnBlur: m.settleSecureInput,
-			Value: value.Get, OnChange: value.Set, Disabled: setup.busy.Get, OnSubmit: submit,
+			Value: value.Get, OnChange: value.Set, Disabled: setup.busy.Get, AutoFocus: autofocus,
+			SubmitBehavior: core.SubmitBehaviorSubmit, OnSubmit: func(string) { confirm() },
 		})
 	}
-	fields := []core.Node{field("local-unlock-master", locales.MasterPassword(cx), setup.master, nil)}
+	fields := []core.Node{field("local-unlock-master", locales.MasterPassword(cx), setup.master, true)}
 	action, detail := locales.Save(cx), locales.LocalUnlockSetupDetail(cx)
 	if setup.disable {
 		action, detail = locales.TurnOffLocalUnlock(cx), locales.LocalUnlockDisableDetail(cx)
 	} else {
 		fields = append(fields,
-			field("local-unlock-credential", locales.LocalUnlock(cx), setup.credential, nil),
-			field("local-unlock-confirmation", locales.ConfirmLocalCredential(cx), setup.confirm, func(string) { confirm() }),
+			field("local-unlock-credential", locales.LocalUnlock(cx), setup.credential, false),
+			field("local-unlock-confirmation", locales.ConfirmLocalCredential(cx), setup.confirm, false),
 			ui.Checkbox{TestID: "local-unlock-persist", Text: locales.LocalPersistChoice(cx), Checked: setup.persistent.Get, OnChange: setup.persistent.Set, Disabled: setup.busy.Get},
 			core.Text{Class: "text-[12px] text-gv-fg2", Content: locales.LocalUnlockPasswordRequirements(cx)},
 		)
@@ -275,7 +276,6 @@ func localUnlockSetupDialog(cx *core.Scope, m *AppModel, setup *localUnlockSetup
 				cancel()
 			}
 		},
-		OnConfirm:   confirm,
 		Title:       locales.LocalUnlock(cx),
 		Description: detail,
 		Children:    fields,

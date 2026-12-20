@@ -308,7 +308,10 @@ type AppModel struct {
 | `Cmd+N` / `Ctrl+N` | Main Window (Unlocked) | Create new cipher |
 | `Cmd+E` / `Ctrl+E` | Main Window (DetailView) | Edit selected cipher |
 | `Cmd+S` / `Ctrl+S` | Main Window (DetailEdit) | Save cipher |
-| `Esc` | DetailEdit | Cancel edit (confirm if dirty) |
+| `Esc` | Search | Clear the query and restore the previous scroll position; if empty, focus the list |
+| `↓` / `Enter` | Search | Select the first result and focus the list unless editing or composing text |
+| `Esc` | DetailEdit | Cancel edit (confirm if dirty) unless saving |
+| `Esc` | Vault list | Clear a multiple selection, then clear search |
 | `Cmd+C` / `Ctrl+C` (no text selected) | DetailView | Copy password (concealed + auto-clear) |
 | `Cmd+Shift+U` / `Ctrl+Shift+U` | DetailView | Copy username |
 | `Cmd+Shift+T` / `Ctrl+Shift+T` | DetailView | Copy TOTP code |

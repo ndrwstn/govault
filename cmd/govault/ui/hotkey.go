@@ -115,7 +115,7 @@ func shortcutRecorder(cx *core.Scope, m *AppModel, stop func()) core.Node {
 				OnPress:   func(core.PressEvent) { ref.Focus(); m.RecordingShortcut.Set(true) },
 				OnBlur:    stop,
 				OnKeyDown: func(e core.KeyEvent) bool {
-					if !m.RecordingShortcut.Get() {
+					if !m.RecordingShortcut.Get() || e.Key == "tab" {
 						return false
 					}
 					if e.Key == "escape" {

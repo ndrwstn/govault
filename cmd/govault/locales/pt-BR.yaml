@@ -316,9 +316,7 @@ address: Endereço
 copyAddress: Copiar endereço
 socialSecurityNumber: Número de CPF
 passportNumber: Número do passaporte
-copyPassportNumber: Copiar número do passaporte
 licenseNumber: Número da CNH
-copyLicenseNumber: Copiar número da CNH
 documents: Documentos
 customFields: Campos personalizados
 notes: Anotações
@@ -500,8 +498,6 @@ attachFile: Anexar arquivo
 attachButton: Anexar
 downloadFile: "Baixar {file}"
 deleteFile: "Excluir {file}"
-saveAttachmentTitle: Salvar anexo
-saveHere: Salvar aqui
 downloadFailed: Falha no download
 attachmentSaved: Anexo salvo
 couldNotOpenFile: Não foi possível abrir o arquivo
@@ -696,7 +692,6 @@ clearCopiedSecretsDetail: Limpa a área de transferência se ainda contiver o va
 concealedClipboard: Área de transferência privada
 concealedClipboardDetail: Marca segredos para que gerenciadores de área de transferência os ignorem.
 concealedActive: Ativo
-macOSOnly: Apenas macOS
 menuBar: Barra de menus
 tray: Bandeja
 showMenuBarIcon: Mostrar ícone na barra de menus

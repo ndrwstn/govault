@@ -316,9 +316,7 @@ address: 地址
 copyAddress: 複製地址
 socialSecurityNumber: 社會保險號碼
 passportNumber: 護照號碼
-copyPassportNumber: 複製護照號碼
 licenseNumber: 駕照號碼
-copyLicenseNumber: 複製駕照號碼
 documents: 證件
 customFields: 自訂欄位
 notes: 備註
@@ -500,8 +498,6 @@ attachFile: 附加檔案
 attachButton: 附加
 downloadFile: "下載 {file}"
 deleteFile: "刪除 {file}"
-saveAttachmentTitle: 儲存附件
-saveHere: 儲存至此處
 downloadFailed: 下載失敗
 attachmentSaved: 附件已儲存
 couldNotOpenFile: 無法開啟檔案
@@ -696,7 +692,6 @@ clearCopiedSecretsDetail: 若剪貼簿中仍保留已複製的值，則在逾時
 concealedClipboard: 私密剪貼簿
 concealedClipboardDetail: 標記機密資訊，使剪貼簿管理員略過記錄。
 concealedActive: 已啟用
-macOSOnly: 僅限 macOS
 menuBar: 選單列
 tray: 系統匣
 showMenuBarIcon: 顯示選單列圖示

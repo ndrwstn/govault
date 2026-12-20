@@ -147,25 +147,8 @@ func (m *AppModel) confirmExport(cx *core.Scope) {
 			}
 			m.CloseBackupDialog()
 			name := "govault_encrypted_export_" + time.Now().Format("20060102150405") + ".json"
-			m.chooseSavePath(cx, name, func(target saveTarget, err error) {
-				if err != nil || target.dir == "" || !m.StillUnlocked(gen) {
-					crypto.ZeroBytes(data)
-					if err != nil {
-						m.ShowToast(ui.ToastError, locales.ExportFailed(m.Scope), m.errorText(err))
-					}
-					return
-				}
-				go func() {
-					_, published, err := m.savePrivateFile(gen, target, data)
-					m.Scope.Post(func() {
-						switch {
-						case err != nil:
-							m.ShowToast(ui.ToastError, locales.ExportFailed(m.Scope), m.errorText(err))
-						case published:
-							m.ShowToast(ui.ToastSuccess, locales.BackupSaved(m.Scope), locales.BackupSavedDetail(m.Scope))
-						}
-					})
-				}()
+			m.choosePrivateFile(gen, name, data, locales.ExportFailed(m.Scope), func(string) {
+				m.ShowToast(ui.ToastSuccess, locales.BackupSaved(m.Scope), locales.BackupSavedDetail(m.Scope))
 			})
 		})
 	}()

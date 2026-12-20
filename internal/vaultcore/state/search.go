@@ -153,8 +153,11 @@ func scoreCipher(c *Cipher, summary CipherSummary, q string, hidesPasswords bool
 	if i := c.Identity; i != nil {
 		check(strings.Join(strings.Fields(i.FirstName+" "+i.MiddleName+" "+i.LastName), " "), 5)
 		for _, v := range []string{i.Title, i.Address1, i.Address2, i.Address3, i.City, i.State, i.PostalCode, i.Country,
-			i.Company, i.Email, i.Phone, i.SSN, i.Username} {
+			i.Company, i.Email, i.Phone, i.Username} {
 			check(v, 4)
+		}
+		if !hidesPasswords {
+			check(i.SSN, 4)
 		}
 	}
 

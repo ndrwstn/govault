@@ -116,11 +116,15 @@ func (m *AppModel) discardDraft() {
 }
 
 func (m *AppModel) GuardDirty(cx *core.Scope, proceed func()) {
-	if !m.EditMode.Get() || !m.EditDirty.Get() {
+	if !m.EditMode.Get() {
 		proceed()
 		return
 	}
+	if m.EditBusy.Get() {
+		return
+	}
 	m.confirmDirty(cx, func() {
+		m.ReleaseSecureInput()
 		m.discardDraft()
 		m.EditError.Set("")
 		proceed()
@@ -225,9 +229,8 @@ func (m *AppModel) openDraft(d *EditDraft) {
 
 func (m *AppModel) CancelEdit(cx *core.Scope) {
 	m.GuardDirty(cx, func() {
-		m.ReleaseSecureInput()
-		m.discardDraft()
-		m.EditError.Set("")
+		m.pruneSelection()
+		m.listRef.Focus()
 	})
 }
 

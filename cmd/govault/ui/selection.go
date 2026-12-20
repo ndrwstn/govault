@@ -45,7 +45,7 @@ func anyKeys(ids []string) []any {
 // if they keep editing.
 func (m *AppModel) listSelectionChanged(cx *core.Scope, s *base.Selection) {
 	ids := m.SelectedIDs()
-	if m.EditMode.Get() && m.EditDirty.Get() {
+	if m.EditMode.Get() {
 		s.Set(anyKeys(m.shownIDs)...)
 		m.GuardDirty(cx, func() {
 			s.Set(anyKeys(ids)...)
@@ -66,7 +66,6 @@ func (m *AppModel) showSelection(cx *core.Scope, ids []string) {
 		m.SelectCipher(cx, ids[0])
 		return
 	}
-	m.EditMode.Set(false)
 	m.SelectedID.Set("")
 	m.ActiveCipher.Set(nil)
 	m.RevealPW.Set(false)
@@ -101,14 +100,10 @@ func (m *AppModel) pruneSelection() {
 	if m.ListSelection.Len() == 0 || m.EditMode.Get() {
 		return
 	}
-	shown := map[string]bool{}
-	for _, it := range m.FilteredItems.Items() {
-		shown[it.ID] = true
-	}
 	ids := m.SelectedIDs()
 	var keep []string
 	for _, id := range ids {
-		if shown[id] {
+		if _, shown := m.FilteredItems.Get(id); shown {
 			keep = append(keep, id)
 		}
 	}
@@ -194,6 +189,10 @@ type BulkDialog struct {
 // ConfirmTrashSelection asks before moving the selection to Trash; in
 // Trash it does nothing.
 func (m *AppModel) ConfirmTrashSelection() {
+	if m.EditMode.Get() {
+		return
+	}
+	m.pruneSelection()
 	b := m.bulkSelection()
 	if b.inTrash || len(b.trashable) == 0 || !m.writesAllowed() {
 		return

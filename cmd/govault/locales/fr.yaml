@@ -316,9 +316,7 @@ address: Adresse
 copyAddress: Copier l’adresse
 socialSecurityNumber: Numéro de sécurité sociale
 passportNumber: Numéro de passeport
-copyPassportNumber: Copier le numéro de passeport
 licenseNumber: Numéro de permis
-copyLicenseNumber: Copier le numéro de permis
 documents: Documents
 customFields: Champs personnalisés
 notes: Notes
@@ -500,8 +498,6 @@ attachFile: Joindre un fichier
 attachButton: Joindre
 downloadFile: "Télécharger {file}"
 deleteFile: "Supprimer {file}"
-saveAttachmentTitle: Enregistrer la pièce jointe
-saveHere: Enregistrer ici
 downloadFailed: Échec du téléchargement
 attachmentSaved: Pièce jointe enregistrée
 couldNotOpenFile: Impossible d’ouvrir le fichier
@@ -696,7 +692,6 @@ clearCopiedSecretsDetail: Efface le presse-papiers s’il contient encore la val
 concealedClipboard: Presse-papiers privé
 concealedClipboardDetail: Marque les secrets afin que les gestionnaires de presse-papiers les ignorent.
 concealedActive: Actif
-macOSOnly: macOS uniquement
 menuBar: Barre des menus
 tray: Zone de notification
 showMenuBarIcon: Afficher l’icône dans la barre des menus

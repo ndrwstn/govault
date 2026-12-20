@@ -8,7 +8,6 @@ import (
 	"runtime"
 	"slices"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/nsgo-dev/nsgo/core"
@@ -22,134 +21,57 @@ type ClipboardAdapter struct {
 	scope     *core.Scope
 	concealed *ConcealedClipboard
 
-	mu    sync.Mutex
-	timer *time.Timer
-	// owned is the secret GoVault put on the clipboard and has yet to
-	// clear. It stays owned until a clipboard read shows it is gone, so
-	// quitting at any point before that still clears it.
-	owned   string
-	retries int
-
-	// The clipboard as the app sees it; tests replace these.
-	post  func(func())
-	read  func(func(string))
-	write func(string)
-	later func(func())
+	owned string
+	clear func(string)
 }
 
 func NewClipboardAdapter(scope *core.Scope) *ClipboardAdapter {
-	return &ClipboardAdapter{
-		scope:     scope,
-		concealed: NewConcealedClipboard(),
-		post:      scope.Post,
-		read:      scope.ReadClipboard,
-		write:     func(text string) { scope.SetClipboard(text) },
-		later:     func(f func()) { time.AfterFunc(time.Second, f) },
+	c := &ClipboardAdapter{scope: scope}
+	switch runtime.GOOS {
+	case "darwin":
+		// NSGo writes the text before the markers. Publish one marked item
+		// atomically and keep its change count for synchronous quit cleanup.
+		c.concealed = NewConcealedClipboard()
+	case "windows":
+		c.clear = clearClipboardIfOwned
 	}
+	return c
 }
 
 func (c *ClipboardAdapter) IsConcealed() bool {
-	return runtime.GOOS == "darwin"
+	return runtime.GOOS == "darwin" || runtime.GOOS == "windows" || runtime.GOOS == "linux"
 }
 
 func (c *ClipboardAdapter) CopySecret(secret string, clearAfter time.Duration) (bool, error) {
-	if runtime.GOOS == "darwin" {
-		if _, err := c.concealed.Copy(secret, clearAfter); err != nil {
-			return false, err
-		}
-		return true, nil
+	if c.concealed != nil {
+		_, err := c.concealed.Copy(secret, clearAfter)
+		return err == nil, err
 	}
-
-	c.write(secret)
-
-	c.mu.Lock()
-	if c.timer != nil {
-		c.timer.Stop()
-		c.timer = nil
-	}
-	c.owned, c.retries = "", 0
-	if clearAfter > 0 {
-		expected := secret
+	c.scope.SetClipboard(secret, core.ClipboardOptions{Sensitive: true, Expire: clearAfter})
+	c.owned = ""
+	if c.clear != nil && clearAfter > 0 {
 		c.owned = secret
-		c.timer = time.AfterFunc(clearAfter, func() { c.expire(expected) })
 	}
-	c.mu.Unlock()
-
-	return false, nil
-}
-
-// expire clears expected if the clipboard still holds it, keeping it owned
-// until a later read confirms it is gone: the clear is only queued when it
-// is asked for.
-//
-// An empty read proves nothing: Windows returns "" when another app holds
-// the clipboard open. Ownership is dropped only for a read that returns
-// something else, and an empty read retries the clear later; quitting
-// still clears an owned secret either way.
-func (c *ClipboardAdapter) expire(expected string) {
-	c.post(func() {
-		c.read(func(current string) {
-			switch current {
-			case expected:
-				c.write("")
-			case "":
-				c.retryExpire(expected)
-			default:
-				c.release(expected)
-			}
-		})
-	})
-}
-
-const clipboardRetries = 5
-
-func (c *ClipboardAdapter) retryExpire(expected string) {
-	c.mu.Lock()
-	if c.owned != expected || c.retries >= clipboardRetries {
-		c.mu.Unlock()
-		return
-	}
-	c.retries++
-	c.mu.Unlock()
-	c.later(func() { c.expire(expected) })
-}
-
-func (c *ClipboardAdapter) release(secret string) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if c.owned == secret {
-		c.owned = ""
-	}
+	return c.IsConcealed(), nil
 }
 
 func (c *ClipboardAdapter) CopyPlain(text string) {
+	c.owned = ""
+	if c.concealed != nil {
+		c.concealed.Cancel()
+	}
 	c.scope.SetClipboard(text)
 }
 
-// ClearOnQuit clears a secret still waiting to be cleared, synchronously,
-// before the app exits and its timers stop: the concealed copy on macOS,
-// else the clipboard if it still holds the secret GoVault put there.
+// NSGo's expiry runs only while the app is alive.
 func (c *ClipboardAdapter) ClearOnQuit() {
-	c.concealed.ClearPending()
-	c.mu.Lock()
-	owned := c.owned
-	c.owned = ""
-	c.mu.Unlock()
-	if owned != "" {
-		clearClipboardIfOwned(owned)
+	if c.concealed != nil {
+		c.concealed.ClearPending()
 	}
-	c.Cancel()
-}
-
-func (c *ClipboardAdapter) Cancel() {
-	c.concealed.Cancel()
-	c.mu.Lock()
-	if c.timer != nil {
-		c.timer.Stop()
-		c.timer = nil
+	if c.owned != "" {
+		c.clear(c.owned)
+		c.owned = ""
 	}
-	c.owned = ""
-	c.mu.Unlock()
 }
 
 func DiscoverAccountSnapshot(dataDir, preferredAccountID string) *govaultui.AccountSnapshotMeta {
