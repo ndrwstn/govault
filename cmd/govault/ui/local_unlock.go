@@ -247,7 +247,7 @@ func localUnlockSetupDialog(cx *core.Scope, m *AppModel, setup *localUnlockSetup
 	}
 	field := func(testID, label string, value *core.Signal[string], submit func(string)) core.Node {
 		return formField(label, ui.Input{
-			TestID: testID, Label: label, Masked: true, NoAutoCorrect: true, OnBlur: settleSecureInput,
+			TestID: testID, Label: label, Masked: true, NoAutoCorrect: true, OnBlur: m.settleSecureInput,
 			Value: value.Get, OnChange: value.Set, Disabled: setup.busy.Get, OnSubmit: submit,
 		})
 	}

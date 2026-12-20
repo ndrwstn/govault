@@ -15,8 +15,6 @@
 package profile
 
 import (
-	"crypto/rand"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -29,6 +27,7 @@ import (
 	"github.com/txchen/govault/internal/vaultcore/keyring"
 	"github.com/txchen/govault/internal/vaultcore/privatefile"
 	"github.com/txchen/govault/internal/vaultcore/store"
+	"github.com/txchen/govault/internal/vaultcore/uuid"
 )
 
 var (
@@ -42,7 +41,7 @@ var (
 	// ErrUntrustedServer means an API key from the environment was not
 	// the one this account signed in to its server with, so it is not
 	// sent there.
-	ErrUntrustedServer = errors.New("profile: the API key was not used to sign in to this account's server; log in with it again")
+	ErrUntrustedServer             = errors.New("profile: the API key was not used to sign in to this account's server; log in with it again")
 	ErrStale                       = errors.New("profile: the profile changed while the request was running")
 	ErrLogoutRequired              = errors.New("profile: log out before changing the server")
 	ErrSSOMasterPasswordRequired   = errors.New("profile: this SSO account has no master password yet; set one in the web vault first")
@@ -196,24 +195,13 @@ func writeJSON(path string, v any) error {
 	return privatefile.WriteFile(path, raw)
 }
 
-func randomID() string {
-	var b [16]byte
-	if _, err := rand.Read(b[:]); err != nil {
-		panic(err)
-	}
-	b[6] = b[6]&0x0f | 0x40
-	b[8] = b[8]&0x3f | 0x80
-	h := hex.EncodeToString(b[:])
-	return h[:8] + "-" + h[8:12] + "-" + h[12:16] + "-" + h[16:20] + "-" + h[20:]
-}
-
 // loadProfile reads profile.json, creating it on first use. The caller
 // holds the state lock exclusively when the file may not exist yet.
 func (p *Profile) loadProfile() (*profileState, error) {
 	var ps profileState
 	err := readJSON(p.path(profileFile), &ps)
 	if errors.Is(err, os.ErrNotExist) {
-		ps = profileState{Version: formatVersion, ProfileID: randomID(), DeviceID: randomID()}
+		ps = profileState{Version: formatVersion, ProfileID: uuid.New(), DeviceID: uuid.New()}
 		return &ps, writeJSON(p.path(profileFile), &ps)
 	}
 	if err != nil {

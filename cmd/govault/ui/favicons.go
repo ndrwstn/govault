@@ -109,7 +109,6 @@ type FaviconStore struct {
 	client  *http.Client
 	enabled atomic.Bool
 	offline atomic.Bool
-	fetches atomic.Int64
 
 	mu         sync.Mutex
 	lru        *list.List
@@ -381,7 +380,6 @@ func (s *FaviconStore) fetch(serverURL, domain string) ([]byte, error) {
 	if raw == "" {
 		return nil, errors.New("favicon: server URL is required")
 	}
-	s.fetches.Add(1)
 	ctx, cancel := context.WithTimeout(context.Background(), faviconTimeout)
 	defer cancel()
 	endpoint := api.IconsURL(raw) + "/" + domain + "/icon.png"

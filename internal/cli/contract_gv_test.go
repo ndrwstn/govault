@@ -11,7 +11,6 @@ import (
 	"github.com/txchen/govault/internal/vaultcore/keyring"
 )
 
-// gvRunner runs gv in process against the fake server.
 type gvRunner struct {
 	srv  *fakeserver.Server
 	ring keyring.Store
@@ -77,8 +76,6 @@ func comparable(s string) string {
 func TestContractMatchesBW(t *testing.T) {
 	for _, c := range contractCases {
 		t.Run(c.Name, func(t *testing.T) {
-			// Each scenario has its own server and profile; its steps run
-			// in order.
 			t.Parallel()
 			srv := fakeserver.New()
 			defer srv.Close()

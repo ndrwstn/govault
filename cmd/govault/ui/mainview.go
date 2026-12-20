@@ -200,7 +200,7 @@ func repromptDialog(m *AppModel) core.Node {
 		Children: []core.Node{
 			ui.Input{
 				TestID:        "reprompt-password",
-				OnBlur:        settleSecureInput,
+				OnBlur:        m.settleSecureInput,
 				Placeholder:   locales.MasterPassword(m.Scope),
 				Masked:        true,
 				AutoFocus:     true,
@@ -240,7 +240,7 @@ func backupDialog(cx *core.Scope, m *AppModel) core.Node {
 	input := func(testID, placeholder string, value *core.Signal[string], autoFocus bool) core.Node {
 		return ui.Input{
 			TestID:        testID,
-			OnBlur:        settleSecureInput,
+			OnBlur:        m.settleSecureInput,
 			Placeholder:   placeholder,
 			Masked:        true,
 			AutoFocus:     autoFocus,
@@ -318,7 +318,7 @@ func folderDialog(m *AppModel) core.Node {
 		OnConfirm: m.SaveFolderModal,
 		TitleFunc: func() string {
 			if m.FolderDialog.Get().FolderID == "" {
-				return locales.NewFolderTitle(m.Scope)
+				return locales.NewFolder(m.Scope)
 			}
 			return locales.RenameFolderTitle(m.Scope)
 		},

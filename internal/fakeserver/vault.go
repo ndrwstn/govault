@@ -65,7 +65,6 @@ type keys struct {
 	itemKey   *crypto.SymmetricKey
 	attKey    *crypto.SymmetricKey
 	userPriv  *rsa.PrivateKey
-	peerPriv  *rsa.PrivateKey
 }
 
 func mustKey(seed byte) *crypto.SymmetricKey {
@@ -104,7 +103,6 @@ func newKeys(salt, password string, iterations int) *keys {
 		itemKey:   mustKey(140),
 		attKey:    mustKey(200),
 		userPriv:  parsePriv(userPrivateKeyB64),
-		peerPriv:  parsePriv(peerPrivateKeyB64),
 	}
 }
 

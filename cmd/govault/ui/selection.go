@@ -30,7 +30,6 @@ func (m *AppModel) SelectedIDs() []string {
 	return ids
 }
 
-// MultiSelected reports a selection of two or more items.
 func (m *AppModel) MultiSelected() bool { return m.ListSelection.Len() > 1 }
 
 func anyKeys(ids []string) []any {
@@ -78,7 +77,6 @@ func (m *AppModel) showSelection(cx *core.Scope, ids []string) {
 	}
 }
 
-// ClearSelection leaves the list with nothing selected.
 func (m *AppModel) ClearSelection() {
 	m.shownIDs = nil
 	m.ListSelection.Clear()
@@ -236,7 +234,6 @@ func (m *AppModel) ChooseFolderForSelection() {
 	m.BulkDialog.Set(&BulkDialog{Kind: BulkMove, Items: b.movable, Skipped: len(b.all) - len(b.movable)})
 }
 
-// ConfirmBulkDialog runs the action the open dialog confirms.
 func (m *AppModel) ConfirmBulkDialog() {
 	d := m.BulkDialog.Get()
 	m.BulkDialog.Set(nil)
@@ -253,7 +250,6 @@ func (m *AppModel) ConfirmBulkDialog() {
 	}
 }
 
-// RestoreSelection brings the selected items back from Trash.
 func (m *AppModel) RestoreSelection() {
 	if b := m.bulkSelection(); len(b.restorable) > 0 && m.writesAllowed() {
 		m.runBulk(b.restorable, bulkRestored, func(ctx context.Context, c *state.Cipher) error { return m.Core.RestoreCipher(ctx, c.ID) })
@@ -452,7 +448,6 @@ func (m *AppModel) showBulkResult(kind bulkResult, out bulkOutcome) {
 	}
 }
 
-// selectionMenu is the context menu of a selection of several items.
 func selectionMenu(cx *core.Scope, m *AppModel, at core.Point) {
 	b := m.bulkSelection()
 	off := !m.writesAllowed()
@@ -474,9 +469,6 @@ func selectionMenu(cx *core.Scope, m *AppModel, at core.Point) {
 	desktop.PopupMenu(cx, items, at, nil)
 }
 
-// SelectionPaneView replaces the detail with the count of selected items
-// and what can be done to them: one column of equal buttons, the
-// destructive action last.
 func SelectionPaneView(cx *core.Scope, m *AppModel) core.Node {
 	return core.Dynamic(func(cx *core.Scope) core.Node {
 		b := m.bulkSelection()

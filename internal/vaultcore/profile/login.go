@@ -9,6 +9,7 @@ import (
 	"github.com/txchen/govault/internal/vaultcore/api"
 	"github.com/txchen/govault/internal/vaultcore/crypto"
 	"github.com/txchen/govault/internal/vaultcore/store"
+	"github.com/txchen/govault/internal/vaultcore/uuid"
 )
 
 // PasswordLogin is a password login in progress: the master key is
@@ -148,18 +149,6 @@ func (p *Profile) PrepareSSOLogin() (*SSOLogin, error) {
 	return &SSOLogin{
 		p: p, ps: ps, endpoints: e, webVaultURL: webVault, client: client,
 	}, nil
-}
-
-// BeginSSOLogin prepares to exchange an SSO authorization code at the
-// configured server. Prefer PrepareSSOLogin before opening the browser so
-// the authorization and exchange stay bound to the same configuration.
-func (p *Profile) BeginSSOLogin(_ context.Context, code, codeVerifier, redirectURI string) (*SSOLogin, error) {
-	l, err := p.PrepareSSOLogin()
-	if err != nil {
-		return nil, err
-	}
-	l.SetCallback(code, codeVerifier, redirectURI)
-	return l, nil
 }
 
 // WebVaultURL returns the web vault URL captured when this attempt started.
@@ -328,7 +317,7 @@ func (p *Profile) commitLogin(ctx context.Context, startPS *profileState, r logi
 	}
 	now := p.opts.Now().UTC()
 	acct := &accountState{
-		Version: formatVersion, AccountID: sub, Email: email, LoginID: randomID(),
+		Version: formatVersion, AccountID: sub, Email: email, LoginID: uuid.New(),
 		Grant: r.grant, Endpoints: r.endpoints, Credentials: backendFile,
 	}
 	if p.opts.Keyring != nil {

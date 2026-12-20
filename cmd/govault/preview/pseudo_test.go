@@ -167,7 +167,10 @@ func TestPseudoLocaleShowsNoHardcodedText(t *testing.T) {
 	}
 	scene("editor", func() { show("c-github")(); m.StartEditCipher(m.Scope) })
 	scene("editor-new", func() { m.CancelEdit(m.Scope); m.StartCreateCipher(m.Scope) })
-	for _, typ := range []api.CipherType{api.CipherTypeCard, api.CipherTypeIdentity, api.CipherTypeSSHKey, api.CipherTypeSecureNote} {
+	for _, typ := range []api.CipherType{
+		api.CipherTypeCard, api.CipherTypeIdentity, api.CipherTypeSSHKey, api.CipherTypeSecureNote,
+		api.CipherTypeBankAccount, api.CipherTypeDriversLicense, api.CipherTypePassport,
+	} {
 		scene("editor-type", func() { m.MutateDraft(func(d *EditDraft) { d.Type = typ }) })
 	}
 	scene("empty-search", func() {

@@ -42,7 +42,6 @@ var (
 	selSetStringForType            objc.SEL
 	selSetDataForType              objc.SEL
 	selStringForType               objc.SEL
-	selDataForType                 objc.SEL
 	selTypes                       objc.SEL
 	selContainsObject              objc.SEL
 	selUTF8String                  objc.SEL
@@ -84,7 +83,6 @@ func initPasteboard() error {
 		selSetStringForType = objc.RegisterName("setString:forType:")
 		selSetDataForType = objc.RegisterName("setData:forType:")
 		selStringForType = objc.RegisterName("stringForType:")
-		selDataForType = objc.RegisterName("dataForType:")
 		selTypes = objc.RegisterName("types")
 		selContainsObject = objc.RegisterName("containsObject:")
 		selUTF8String = objc.RegisterName("UTF8String")

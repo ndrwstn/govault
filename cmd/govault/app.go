@@ -57,7 +57,7 @@ func NewDesktopShell(app *core.Scope, demoMode bool) *DesktopShell {
 	}
 
 	dataDir := ensureDataDir(app)
-	keychain := NewBiometricSecretStore(NewSecretStoreAdapter(app.Secrets()), newHardwareKeychain())
+	keychain := NewBiometricSecretStore(app.Secrets(), newHardwareKeychain())
 	var secrets store.SecretStore = keychain
 	var session *sessionKeys
 	if runtime.GOOS == "windows" {
@@ -425,7 +425,6 @@ func (s *DesktopShell) SetTrayVisible(on bool) {
 	scope.Run(func() { s.tray = newTray(scope, opts) })
 }
 
-// trayIcon is the part of a tray icon the shell uses.
 type trayIcon interface{ Remove() }
 
 func addTray(cx *core.Scope, opts desktop.TrayOptions) trayIcon {
@@ -435,7 +434,6 @@ func addTray(cx *core.Scope, opts desktop.TrayOptions) trayIcon {
 	return nil
 }
 
-// removeTray takes the tray icon off the menu bar or notification area now.
 func (s *DesktopShell) removeTray() {
 	if s.tray != nil {
 		s.tray.Remove()

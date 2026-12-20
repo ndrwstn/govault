@@ -8,6 +8,7 @@ import (
 	"fmt"
 
 	"github.com/txchen/govault/internal/vaultcore/crypto"
+	"github.com/txchen/govault/internal/vaultcore/uuid"
 )
 
 var (
@@ -93,7 +94,7 @@ func sealWithPassword(plaintext, password []byte, cfg crypto.KDFConfig) (protect
 	if err != nil {
 		return protectedFile{}, err
 	}
-	validation, err := crypto.EncryptString(randomGUID(), key)
+	validation, err := crypto.EncryptString(uuid.New(), key)
 	if err != nil {
 		return protectedFile{}, err
 	}
@@ -186,12 +187,4 @@ func readPlain(data []byte) (*Vault, error) {
 		}
 	}
 	return &v, nil
-}
-
-func randomGUID() string {
-	var b [16]byte
-	_, _ = rand.Read(b[:])
-	b[6] = (b[6] & 0x0f) | 0x40
-	b[8] = (b[8] & 0x3f) | 0x80
-	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:16])
 }

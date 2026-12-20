@@ -426,7 +426,6 @@ trashSomeNotDeleted: "Alguns itens não puderam ser excluídos: {reason}"
 passkeysNotCopied: Chaves de acesso não são copiadas
 passkeysNotCopiedDetail: A cópia contém os dados de login sem a chave de acesso.
 cloneName: "{name} (Cópia)"
-newFolderTitle: Nova pasta
 renameFolderTitle: Renomear pasta
 folderName: Nome da pasta
 folderNameRequired: O nome da pasta é obrigatório.
@@ -438,7 +437,6 @@ folderDeleted: Pasta excluída
 
 # Sync
 
-sessionExpiredToast: Sessão expirada
 sessionExpiredToastDetail: Entre novamente para retomar a sincronização.
 offlineToastDetail: Exibindo cofre em cache.
 syncFailed: Falha na sincronização
@@ -499,7 +497,6 @@ passkeyStored: Armazenada neste item
 
 attachments: Anexos
 attachFile: Anexar arquivo
-attachFileTitle: Anexar arquivo
 attachButton: Anexar
 downloadFile: "Baixar {file}"
 deleteFile: "Excluir {file}"
@@ -645,20 +642,10 @@ importAlreadyIn: "Já está em {destination}"
 importUnsupported: O GoVault ainda não pode salvar este tipo de item, portanto foi ignorado.
 importAmbiguous: Vários itens do cofre têm este nome, sem correspondência segura. Escolha “Criar” para adicioná-lo como novo item.
 importArchivedNoPremium: Arquivado no backup; será criado no seu cofre porque o Arquivo exige assinatura Premium.
-diffName: Nome
-diffNotes: Anotações
 diffFolder: Pasta
 diffFavorite: Favorito
 diffReprompt: Pedir senha
 diffUsername: Usuário
-diffPassword: Senha
-diffTOTP: Código de verificação
-diffWebsites: Sites
-diffPasskey: Chave de acesso
-diffCard: Cartão
-diffIdentity: Identidade
-diffSSHKey: Chave SSH
-diffCustomFields: Campos personalizados
 
 # Settings
 
@@ -790,7 +777,6 @@ errorOffline: Servidor inacessível. Verifique sua conexão e a URL do servidor.
 errorRedirect: O servidor redirecionou para outro endereço; o GoVault não segue redirecionamentos.
 errorNotFound: O servidor não encontrou este item. Sincronize e tente novamente.
 errorRevisionConflict: Este item foi alterado em outro dispositivo. Sincronize e tente novamente.
-errorAttachmentTooLarge: Os anexos têm limite de 100 MiB.
 errorArchiveUnsupported: Este servidor não suporta Arquivo. Requer Vaultwarden 1.36 ou posterior.
 errorPremiumRequired: O Arquivo exige uma assinatura Premium.
 errorAccountIDUnknown: Não foi possível confirmar seu ID de conta com o servidor. Sincronize e tente novamente.
@@ -806,7 +792,6 @@ errorAttachmentNotFound: Este anexo não está mais no item.
 errorHiddenByOrganization: Sua organização oculta os segredos deste item.
 errorUnsupportedUpload: O servidor solicitou um envio de anexo não suportado pelo GoVault.
 errorServerMismatch: O login salvo pertence a um servidor diferente desta cópia do cofre. Entre novamente.
-errorSignInRequired: Entre novamente para sincronizar. Até lá, seu cofre continua disponível offline.
 errorDifferentAccount: Este login é de uma conta diferente da do cofre neste dispositivo. Para trocar de conta, saia primeiro.
 errorSSOMasterPasswordRequired: Esta conta SSO ainda não tem uma senha principal. Defina uma primeiro no cofre web.
 errorSSOForcePasswordReset: Sua organização exige a redefinição da senha principal. Redefina-a primeiro no cofre web.
@@ -876,6 +861,37 @@ weakPassword: Senha fraca
 # NSGo catalogs
 
 github.com/nsgo-dev/nsgo/desktop/locales:
+  cancel: "Cancelar"
+  ok: "OK"
+  scanCode: "Escanear código"
+  takePhoto: "Tirar foto"
+  checkForUpdates: "Verificar atualizações…"
+  roleTreeGrid: "grade em árvore"
+  roleRowHeader: "cabeçalho de linha"
+  roleSpinButton: "botão giratório"
+  roleHeadingLevel: "título de nível {level}"
+  stateLevel: "nível {level}"
+  roleListBox: "caixa de listagem"
+  roleOption: "opção"
+  roleComboBox: "caixa de combinação"
+  roleGroup: "grupo"
+  roleRegion: "região"
+  roleNavigation: "navegação"
+  roleTree: "árvore"
+  roleTreeItem: "item de árvore"
+  roleToolbar: "barra de ferramentas"
+  statePressed: "pressionado"
+  stateBusy: "ocupado"
+  keyEnter: "Enter"
+  keyEscape: "Esc"
+  keyTab: "Tab"
+  keyBackspace: "Backspace"
+  keyDelete: "Del"
+  keyHome: "Home"
+  keyEnd: "End"
+  keyPageUp: "PgUp"
+  keyPageDown: "PgDn"
+  keySpace: "Espaço"
   edit: Editar
   window: Janela
   about: Sobre
@@ -937,6 +953,10 @@ github.com/nsgo-dev/nsgo/desktop/locales:
   spokenSeparator: ", "
 
 github.com/nsgo-dev/nsgo/updater/locales:
+  updateReadyMessage: "Uma nova versão do {app} está pronta. Reinicie o aplicativo para usá-la."
+  updateDevelopment: "Esta é uma versão de desenvolvimento. Ela não se atualiza automaticamente."
+  updateChannel: "Esta versão é atualizada pelo canal de distribuição, não pelo aplicativo."
+  updateStore: "{store} instalou este aplicativo e gerencia suas atualizações."
   updateAvailable: "Uma nova versão do {app} está disponível"
   updateAvailableMessage: "{app} {version} está disponível. Você tem {current}."
   update: Atualizar
@@ -951,6 +971,32 @@ github.com/nsgo-dev/nsgo/updater/locales:
   ok: OK
 
 github.com/nsgo-dev/nsgo/base/locales:
+  calendarWeekdayName: "{d, date, ::EEEE}"
+  calendarDay: "{d, date, ::yMMMMEEEEd}"
+  emojiPicker: "Seletor de emojis"
+  emojiSearch: "Buscar emojis"
+  emojiSearchPlaceholder: "Buscar emojis…"
+  emojiNoMatches: "Nenhum emoji encontrado"
+  emojiCategories: "Categorias de emojis"
+  emojiSkinTone: "Tom de pele"
+  emojiSkinToneDefault: "Tom de pele padrão"
+  emojiSkinToneLight: "Tom de pele claro"
+  emojiSkinToneMediumLight: "Tom de pele médio claro"
+  emojiSkinToneMedium: "Tom de pele médio"
+  emojiSkinToneMediumDark: "Tom de pele médio escuro"
+  emojiSkinToneDark: "Tom de pele escuro"
+  emojiCategoryRecent: "Usados recentemente"
+  emojiCategorySmileys: "Carinhas e emoções"
+  emojiCategoryPeople: "Pessoas e corpo"
+  emojiCategoryAnimals: "Animais e natureza"
+  emojiCategoryFood: "Comidas e bebidas"
+  emojiCategoryTravel: "Viagens e lugares"
+  emojiCategoryActivities: "Atividades"
+  emojiCategoryObjects: "Objetos"
+  emojiCategorySymbols: "Símbolos"
+  emojiCategoryFlags: "Bandeiras"
+  ratingValue: "{value} de {max} estrelas"
+  listResults: "{n, plural, =0 {Nenhum resultado} one {# resultado} other {# resultados}}"
   sortBy: "Ordenar por {column}"
   diffUnchangedLines: "{n, plural, one {# linha inalterada} other {# linhas inalteradas}}"
   diffExpandAll: Expandir tudo
@@ -988,6 +1034,14 @@ github.com/nsgo-dev/nsgo/base/locales:
   calendarWeekday: "{d, date, ::EEEEE}"
   breadcrumbsMore: Mais
   flowLabel: "{nodes, plural, one {# nó} other {# nós}}, {edges, plural, one {# aresta} other {# arestas}}"
+
+github.com/nsgo-dev/nsgo/mobile/locales:
+  tabBadgeNew: "Novo"
+  shareSaved: "Salvo. Abra o {app} para continuar."
+  shareFailed: "O {app} não conseguiu receber o conteúdo. Tente compartilhá-lo novamente."
+  shareTooLarge: "Há muito conteúdo para compartilhar de uma vez. Compartilhe menos itens ou itens menores."
+  shareDone: "Concluído"
+  shareCancel: "Cancelar"
 
 github.com/nsgo-dev/nsgo/base/textview/locales:
   alertNote: Nota

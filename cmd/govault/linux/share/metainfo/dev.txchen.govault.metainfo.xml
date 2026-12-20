@@ -1,7 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- AppStream metadata for software centers and the AppImage catalog.
-     scripts/build-release.sh puts it in Linux packages as
-     usr/share/metainfo/dev.txchen.govault.appdata.xml. -->
 <component type="desktop-application">
   <id>dev.txchen.govault</id>
   <name>GoVault</name>

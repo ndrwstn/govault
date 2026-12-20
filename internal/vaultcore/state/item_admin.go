@@ -102,5 +102,5 @@ func (s *Service) SetCipherCollections(ctx context.Context, id string, collectio
 	if enc.CollectionIDs == nil {
 		decrypted.CollectionIDs = append([]string{}, collectionIDs...)
 	}
-	return o.commitCipher(decrypted, enc)
+	return o.commitCipher(decrypted, enc, mergeLatest)
 }

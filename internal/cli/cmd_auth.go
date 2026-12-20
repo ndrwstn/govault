@@ -285,7 +285,7 @@ func (a *app) ensureUnlocked(prof *profile.Profile) *response {
 	return nil
 }
 
-// twoFactorNames are the providers gv offers, in Bitwarden's order.
+// twoFactorProviders are the providers gv offers, in Bitwarden's order.
 var twoFactorProviders = []struct {
 	p    api.TwoFactorProvider
 	name string
@@ -342,22 +342,9 @@ func (a *app) login(p *parsed) response {
 	if pw == "" {
 		return failure("Master password is required.")
 	}
-	method := -1
-	if m, ok := p.opt("method"); ok {
-		n, err := strconv.Atoi(strings.TrimSpace(m))
-		if err != nil || n < 0 || n > 8 {
-			return failure("Invalid two-step login method.")
-		}
-		method = n
-	}
-	code, hasCode := p.opt("code")
-
-	if hasCode && api.TwoFactorProvider(method) == api.TwoFactorYubiKey {
-		otp, ok := api.NormalizeYubiKeyOTP(code)
-		if !ok {
-			return failure(invalidYubiKeyOTP)
-		}
-		code = otp
+	factors, problem := parseTwoFactorFlags(p)
+	if problem != nil {
+		return *problem
 	}
 	pwBytes := []byte(pw)
 	login, err := prof.BeginPasswordLogin(a.ctx, email, pwBytes)
@@ -367,67 +354,16 @@ func (a *app) login(p *parsed) response {
 		return loginFailure(err, prof)
 	}
 	defer login.Close()
-	var twoFactor *api.TwoFactorLogin
-	if hasCode && method >= 0 {
-		twoFactor = &api.TwoFactorLogin{Provider: api.TwoFactorProvider(method), Token: code}
-	}
+	twoFactor := factors.initial()
 	key, err := login.Complete(a.ctx, twoFactor)
 	var tfErr *api.TwoFactorRequiredError
-	if errors.As(err, &tfErr) && twoFactor != nil {
-		return failure("Login failed.")
-	}
 	if errors.As(err, &tfErr) {
-		var offered []int
-		for i, tp := range twoFactorProviders {
-			if tfErr.Challenge.Has(tp.p) {
-				offered = append(offered, i)
-			}
+		twoFactor, problem = a.answerTwoFactor(prof, factors, tfErr.Challenge, func() error {
+			return login.SendEmailCode(a.ctx)
+		})
+		if problem != nil {
+			return *problem
 		}
-		if len(offered) == 0 {
-			return failure("No providers available for this client.")
-		}
-		chosen := -1
-		for _, i := range offered {
-			if int(twoFactorProviders[i].p) == method {
-				chosen = i
-			}
-		}
-		if chosen < 0 {
-			switch {
-			case len(offered) == 1:
-				chosen = offered[0]
-			case a.canPrompt():
-				chosen = a.chooseProvider(offered)
-				if chosen == -2 {
-					return failure("Login failed.")
-				}
-			}
-			if chosen < 0 {
-				return failure("Login failed. No provider selected.")
-			}
-		}
-		provider := twoFactorProviders[chosen].p
-		if !hasCode && provider == api.TwoFactorEmail {
-			if err := login.SendEmailCode(a.ctx); err != nil {
-				return loginFailure(err, prof)
-			}
-		}
-		if !hasCode {
-			if a.canPrompt() {
-				code, _ = a.env.Terminal.ReadLine("Two-step login code:")
-			}
-			if code == "" {
-				return failure("Code is required.")
-			}
-		}
-		if provider == api.TwoFactorYubiKey {
-			otp, ok := api.NormalizeYubiKeyOTP(code)
-			if !ok {
-				return failure(invalidYubiKeyOTP)
-			}
-			code = otp
-		}
-		twoFactor = &api.TwoFactorLogin{Provider: provider, Token: code}
 		key, err = login.Complete(a.ctx, twoFactor)
 		if errors.As(err, &tfErr) {
 			return failure("Login failed.")
@@ -459,6 +395,98 @@ func (a *app) login(p *parsed) response {
 // password login comes from a device it does not know
 // (apps/cli/src/auth/commands/login.command.ts).
 const newDevicePrompt = "New device verification required. Enter OTP sent to login email:"
+
+type twoFactorFlags struct {
+	method  int
+	code    string
+	hasCode bool
+}
+
+func parseTwoFactorFlags(p *parsed) (twoFactorFlags, *response) {
+	f := twoFactorFlags{method: -1}
+	if m, ok := p.opt("method"); ok {
+		n, err := strconv.Atoi(strings.TrimSpace(m))
+		if err != nil || n < 0 || n > 8 {
+			return f, new(failure("Invalid two-step login method."))
+		}
+		f.method = n
+	}
+	f.code, f.hasCode = p.opt("code")
+	if f.hasCode && api.TwoFactorProvider(f.method) == api.TwoFactorYubiKey {
+		otp, ok := api.NormalizeYubiKeyOTP(f.code)
+		if !ok {
+			return f, new(failure(invalidYubiKeyOTP))
+		}
+		f.code = otp
+	}
+	return f, nil
+}
+
+func (f twoFactorFlags) initial() *api.TwoFactorLogin {
+	if !f.hasCode || f.method < 0 {
+		return nil
+	}
+	return &api.TwoFactorLogin{Provider: api.TwoFactorProvider(f.method), Token: f.code}
+}
+
+// A challenge after an explicit method and code is a rejection, not a prompt.
+func (a *app) answerTwoFactor(prof *profile.Profile, f twoFactorFlags, ch api.TwoFactorChallenge, sendEmail func() error) (*api.TwoFactorLogin, *response) {
+	if f.hasCode && f.method >= 0 {
+		return nil, new(failure("Login failed."))
+	}
+	var offered []int
+	for i, tp := range twoFactorProviders {
+		if ch.Has(tp.p) {
+			offered = append(offered, i)
+		}
+	}
+	if len(offered) == 0 {
+		return nil, new(failure("No providers available for this client."))
+	}
+	chosen := -1
+	for _, i := range offered {
+		if int(twoFactorProviders[i].p) == f.method {
+			chosen = i
+		}
+	}
+	if chosen < 0 {
+		switch {
+		case len(offered) == 1:
+			chosen = offered[0]
+		case a.canPrompt():
+			chosen = a.chooseProvider(offered)
+			if chosen == -2 {
+				return nil, new(failure("Login failed."))
+			}
+		}
+		if chosen < 0 {
+			return nil, new(failure("Login failed. No provider selected."))
+		}
+	}
+	provider := twoFactorProviders[chosen].p
+	code := f.code
+	if !f.hasCode && provider == api.TwoFactorEmail {
+		if err := sendEmail(); err != nil {
+			return nil, new(loginFailure(err, prof))
+		}
+	}
+	if !f.hasCode {
+		if a.canPrompt() {
+			code, _ = a.env.Terminal.ReadLine("Two-step login code:")
+		}
+		if code == "" {
+			return nil, new(failure("Code is required."))
+		}
+	}
+	if provider == api.TwoFactorYubiKey {
+		otp, ok := api.NormalizeYubiKeyOTP(code)
+		if !ok {
+			return nil, new(failure(invalidYubiKeyOTP))
+		}
+		code = otp
+	}
+	return &api.TwoFactorLogin{Provider: provider, Token: code}, nil
+}
 
 // chooseProvider prompts for a two-step method: an index into
 // twoFactorProviders, -2 to cancel, -1 when nothing was chosen.
@@ -544,21 +572,9 @@ func (a *app) loginSSO(prof *profile.Profile, p *parsed) response {
 	if a.flags.noInteraction {
 		return failure("SSO login requires interactive browser authentication.")
 	}
-	method := -1
-	if m, ok := p.opt("method"); ok {
-		n, err := strconv.Atoi(strings.TrimSpace(m))
-		if err != nil || n < 0 || n > 8 {
-			return failure("Invalid two-step login method.")
-		}
-		method = n
-	}
-	codeFlag, hasCode := p.opt("code")
-	if hasCode && api.TwoFactorProvider(method) == api.TwoFactorYubiKey {
-		otp, ok := api.NormalizeYubiKeyOTP(codeFlag)
-		if !ok {
-			return failure(invalidYubiKeyOTP)
-		}
-		codeFlag = otp
+	factors, problem := parseTwoFactorFlags(p)
+	if problem != nil {
+		return *problem
 	}
 
 	// Capture server endpoints, web vault URL, device ID, and generation
@@ -572,11 +588,7 @@ func (a *app) loginSSO(prof *profile.Profile, p *parsed) response {
 	if err != nil {
 		return errResponse(err)
 	}
-	portMin, portMax := api.SSOCallbackPortMin, api.SSOCallbackPortMax
-	if a.env.SSOCallbackPorts != [2]int{} {
-		portMin, portMax = a.env.SSOCallbackPorts[0], a.env.SSOCallbackPorts[1]
-	}
-	cb, err := api.StartSSOCallback(pkce.State, portMin, portMax)
+	cb, err := api.StartSSOCallback(pkce.State, api.SSOCallbackPortMin, api.SSOCallbackPortMax)
 	if err != nil {
 		return errResponse(err)
 	}
@@ -610,68 +622,16 @@ func (a *app) loginSSO(prof *profile.Profile, p *parsed) response {
 	}
 	login.SetCallback(res.Code, pkce.CodeVerifier, cb.RedirectURI())
 
-	var twoFactor *api.TwoFactorLogin
-	if hasCode && method >= 0 {
-		twoFactor = &api.TwoFactorLogin{Provider: api.TwoFactorProvider(method), Token: codeFlag}
-	}
+	twoFactor := factors.initial()
 	err = login.Authenticate(a.ctx, twoFactor)
 	var tfErr *api.TwoFactorRequiredError
-	if errors.As(err, &tfErr) && twoFactor != nil {
-		return failure("Login failed.")
-	}
 	if errors.As(err, &tfErr) {
-		var offered []int
-		for i, tp := range twoFactorProviders {
-			if tfErr.Challenge.Has(tp.p) {
-				offered = append(offered, i)
-			}
+		twoFactor, problem = a.answerTwoFactor(prof, factors, tfErr.Challenge, func() error {
+			return login.SendEmailCode(a.ctx, tfErr.Challenge.Email, tfErr.Challenge.SSOEmail2FASessionToken)
+		})
+		if problem != nil {
+			return *problem
 		}
-		if len(offered) == 0 {
-			return failure("No providers available for this client.")
-		}
-		chosen := -1
-		for _, i := range offered {
-			if int(twoFactorProviders[i].p) == method {
-				chosen = i
-			}
-		}
-		if chosen < 0 {
-			switch {
-			case len(offered) == 1:
-				chosen = offered[0]
-			case a.canPrompt():
-				chosen = a.chooseProvider(offered)
-				if chosen == -2 {
-					return failure("Login failed.")
-				}
-			}
-			if chosen < 0 {
-				return failure("Login failed. No provider selected.")
-			}
-		}
-		provider := twoFactorProviders[chosen].p
-		if !hasCode && provider == api.TwoFactorEmail {
-			if err := login.SendEmailCode(a.ctx, tfErr.Challenge.Email, tfErr.Challenge.SSOEmail2FASessionToken); err != nil {
-				return loginFailure(err, prof)
-			}
-		}
-		code := codeFlag
-		if !hasCode {
-			if a.canPrompt() {
-				code, _ = a.env.Terminal.ReadLine("Two-step login code:")
-			}
-			if code == "" {
-				return failure("Code is required.")
-			}
-		}
-		if provider == api.TwoFactorYubiKey {
-			otp, ok := api.NormalizeYubiKeyOTP(code)
-			if !ok {
-				return failure(invalidYubiKeyOTP)
-			}
-			code = otp
-		}
-		twoFactor = &api.TwoFactorLogin{Provider: provider, Token: code}
 		err = login.Authenticate(a.ctx, twoFactor)
 		if errors.As(err, &tfErr) {
 			return failure("Login failed.")

@@ -637,7 +637,6 @@ passkeysNotCopiedDetail: The copy has the login details without the passkey.
 cloneName:
   message: "{name} (Copy)"
   description: The name of a new item cloned from the item called name.
-newFolderTitle: New Folder
 renameFolderTitle: Rename Folder
 folderName: Folder name
 folderNameRequired: Folder name is required.
@@ -649,7 +648,6 @@ folderDeleted: Folder deleted
 
 # Sync
 
-sessionExpiredToast: Session expired
 sessionExpiredToastDetail: Sign in again to resume syncing.
 offlineToastDetail: Showing cached vault.
 syncFailed: Sync failed
@@ -746,7 +744,6 @@ passkeyStored: Stored in this item
 
 attachments: Attachments
 attachFile: Attach File
-attachFileTitle: Attach File
 attachButton:
   message: Attach
   description: The file picker's button that attaches the chosen file (verb).
@@ -992,22 +989,12 @@ importAlreadyIn:
 importUnsupported: GoVault cannot save this type of item yet, so it is skipped.
 importAmbiguous: Several vault items have this name, so it is not matched to any. Choose Create to add it as a new item.
 importArchivedNoPremium: Archived in the backup; it is created in your vault, since Archive needs a premium membership.
-diffName: Name
-diffNotes: Notes
 diffFolder: Folder
 diffFavorite: Favorite
 diffReprompt:
   message: Reprompt
   description: Whether the item asks for the master password, as a part of an item that changed.
 diffUsername: Username
-diffPassword: Password
-diffTOTP: Verification Code
-diffWebsites: Websites
-diffPasskey: Passkey
-diffCard: Card
-diffIdentity: Identity
-diffSSHKey: SSH Key
-diffCustomFields: Custom Fields
 
 # Settings
 
@@ -1205,7 +1192,6 @@ errorOffline: Server unreachable. Check your connection and server URL.
 errorRedirect: The server redirected to another address, which GoVault does not follow.
 errorNotFound: The server could not find this item. Sync and try again.
 errorRevisionConflict: This item changed on another device. Sync and try again.
-errorAttachmentTooLarge: Attachments are limited to 100 MiB.
 errorArchiveUnsupported: This server does not support Archive. It needs Vaultwarden 1.36 or later.
 errorPremiumRequired: Archive needs a premium membership.
 errorAccountIDUnknown: Could not confirm your account ID with the server. Sync and try again.
@@ -1221,7 +1207,6 @@ errorAttachmentNotFound: This attachment is no longer in the item.
 errorHiddenByOrganization: Your organization hides this item’s secrets.
 errorUnsupportedUpload: The server asked for an attachment upload GoVault does not support.
 errorServerMismatch: The saved sign-in belongs to a different server than this vault copy. Sign in again.
-errorSignInRequired: Sign in again to sync. Your vault is available offline until then.
 errorDifferentAccount: This signs in to a different account than the vault on this device. To use a different account, log out first.
 errorSSOMasterPasswordRequired: This SSO account does not have a master password yet. Set one in the web vault first.
 errorSSOForcePasswordReset: Your organization requires a master password reset. Reset your master password in the web vault first.

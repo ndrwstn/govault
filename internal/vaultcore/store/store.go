@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/txchen/govault/internal/vaultcore/crypto"
+	"github.com/txchen/govault/internal/vaultcore/privatefile"
 )
 
 const CurrentSchemaVersion = 1
@@ -136,43 +137,10 @@ func (s *FileStore) SaveSnapshot(snap *Snapshot) error {
 		return err
 	}
 
-	if err := os.MkdirAll(s.dir, 0o700); err != nil {
+	if err := privatefile.MkdirAll(s.dir); err != nil {
 		return err
 	}
-
-	tmp, err := os.CreateTemp(s.dir, ".vault-*.tmp")
-	if err != nil {
-		return err
-	}
-	tmpPath := tmp.Name()
-	cleanup := true
-	defer func() {
-		if cleanup {
-			_ = os.Remove(tmpPath)
-		}
-	}()
-
-	if err := tmp.Chmod(0o600); err != nil {
-		_ = tmp.Close()
-		return err
-	}
-	if _, err := tmp.Write(data); err != nil {
-		_ = tmp.Close()
-		return err
-	}
-	if err := tmp.Sync(); err != nil {
-		_ = tmp.Close()
-		return err
-	}
-	if err := tmp.Close(); err != nil {
-		return err
-	}
-
-	if err := os.Rename(tmpPath, path); err != nil {
-		return err
-	}
-	cleanup = false
-	return nil
+	return privatefile.WriteFile(path, data)
 }
 
 func (s *FileStore) DeleteSnapshot(accountID string) error {

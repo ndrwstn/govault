@@ -1,5 +1,7 @@
 # Official Bitwarden Desktop Client, Vaultwarden Protocol, and NSGo Capabilities
 
+**Status:** Research snapshot, 2026-11-20. Findings below refer to the pinned revisions, not the current feature set or NSGo dependency. See [architecture](../architecture.md) and `go.mod` for the implementation and current versions.
+
 ## Scope
 
 Source-level analysis of the official Bitwarden desktop client (`bitwarden/clients`), Bitwarden's Rust crypto SDK (`bitwarden/sdk-internal`), the Vaultwarden server (`dani-garcia/vaultwarden`), and the NSGo desktop UI engine (`nsgo-dev/nsgo`) to ground GoVault's design.

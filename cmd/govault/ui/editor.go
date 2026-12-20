@@ -258,7 +258,7 @@ func editorLoginFields(cx *core.Scope, m *AppModel, showPW *core.Signal[bool]) c
 		Children: []core.Node{
 			section(locales.Credentials(cx), card(
 				formRow(locales.Username(cx), flexed(usernameField(cx, m))),
-				formRow(locales.Password(cx), flexed(passwordField(cx, base.Input{
+				formRow(locales.Password(cx), flexed(m.passwordField(cx, base.Input{
 					Disabled:      m.EditBusy.Get,
 					TestID:        "editor-password",
 					Placeholder:   locales.Password(cx),
@@ -531,7 +531,7 @@ func editorRecordFields(cx *core.Scope, m *AppModel) core.Node {
 		case f.Secret:
 			show := core.NewSignal(cx, false)
 			cx.Cleanup(func() { show.Set(false) })
-			control = passwordField(cx, in, editorFieldHeight, show, id+"-reveal")
+			control = m.passwordField(cx, in, editorFieldHeight, show, id+"-reveal")
 		default:
 			control = sizedInput(in, editorFieldHeight)
 		}

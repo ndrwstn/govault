@@ -18,26 +18,6 @@ import (
 	"github.com/txchen/govault/internal/vaultcore/store"
 )
 
-type SecretStoreAdapter struct {
-	secrets core.Secrets
-}
-
-func NewSecretStoreAdapter(secrets core.Secrets) *SecretStoreAdapter {
-	return &SecretStoreAdapter{secrets: secrets}
-}
-
-func (a *SecretStoreAdapter) Get(account string) (string, bool, error) {
-	return a.secrets.Get(account)
-}
-
-func (a *SecretStoreAdapter) Set(account, value string) error {
-	return a.secrets.Set(account, value)
-}
-
-func (a *SecretStoreAdapter) Delete(account string) error {
-	return a.secrets.Delete(account)
-}
-
 type ClipboardAdapter struct {
 	scope     *core.Scope
 	concealed *ConcealedClipboard

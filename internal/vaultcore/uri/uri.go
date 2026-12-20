@@ -53,10 +53,6 @@ func Hostname(s string) string {
 // Domain is the registrable domain of a URI (its public suffix plus one
 // label), the host itself for localhost and IP addresses, or "".
 func Domain(s string) string {
-	s = strings.TrimSpace(s)
-	if strings.HasPrefix(s, "data:") || strings.HasPrefix(s, "about:") {
-		return ""
-	}
 	h := Hostname(s)
 	if h == "" {
 		return ""

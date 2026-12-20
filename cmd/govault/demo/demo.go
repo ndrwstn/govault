@@ -378,8 +378,6 @@ func (s *Service) BackupData() state.BackupData {
 	return state.BackupData{Ciphers: s.AllCiphers(), Folders: s.Folders(), Unreadable: nil}
 }
 
-func (s *Service) UnreadableItems() []string { return nil }
-
 func (s *Service) SessionContext(parent context.Context) (context.Context, context.CancelFunc, error) {
 	ctx, cancel := context.WithCancel(parent)
 	return ctx, cancel, nil

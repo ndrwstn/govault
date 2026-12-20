@@ -501,8 +501,6 @@ func (m *mockVaultService) BackupData() state.BackupData {
 	return state.BackupData{Ciphers: m.AllCiphers(), Folders: m.Folders(), Unreadable: m.unreadable}
 }
 
-func (m *mockVaultService) UnreadableItems() []string { return m.unreadable }
-
 type mockSessionKey struct{}
 
 func (m *mockVaultService) SessionContext(parent context.Context) (context.Context, context.CancelFunc, error) {

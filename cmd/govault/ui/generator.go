@@ -248,19 +248,20 @@ func sliderRow(title string, value func() int, lo, hi int, onChange func(int)) c
 	}
 }
 
+func generatorToggle(m *AppModel, testID, title, desc string, get func(p UserPrefs) bool, set func(p *UserPrefs, v bool)) core.Node {
+	return optionRow(title, desc, ui.Switch{
+		TestID:  testID,
+		Label:   title,
+		Checked: func() bool { return get(m.Prefs.Get()) },
+		OnChange: func(v bool) {
+			m.UpdatePrefs(func(p UserPrefs) UserPrefs { set(&p, v); return p })
+			m.RegenerateSecret()
+		},
+	})
+}
+
 func passwordOptionsView(m *AppModel) core.Node {
 	cx := m.Scope
-	toggle := func(testID, title, desc string, get func(p UserPrefs) bool, set func(p *UserPrefs, v bool)) core.Node {
-		return optionRow(title, desc, ui.Switch{
-			TestID:  testID,
-			Label:   title,
-			Checked: func() bool { return get(m.Prefs.Get()) },
-			OnChange: func(v bool) {
-				m.UpdatePrefs(func(p UserPrefs) UserPrefs { set(&p, v); return p })
-				m.RegenerateSecret()
-			},
-		})
-	}
 	return core.View{
 		Class: "gap-4",
 		Children: []core.Node{
@@ -269,9 +270,9 @@ func passwordOptionsView(m *AppModel) core.Node {
 				m.RegenerateSecret()
 			})),
 			section(locales.Characters(cx), card(
-				toggle("generator-upper", locales.Uppercase(cx), "A–Z", func(p UserPrefs) bool { return p.PasswordOpts.Uppercase }, func(p *UserPrefs, v bool) { p.PasswordOpts.Uppercase = v }),
-				toggle("generator-lower", locales.Lowercase(cx), "a–z", func(p UserPrefs) bool { return p.PasswordOpts.Lowercase }, func(p *UserPrefs, v bool) { p.PasswordOpts.Lowercase = v }),
-				toggle("generator-numbers", locales.Numbers(cx), "0–9", func(p UserPrefs) bool { return p.PasswordOpts.Numbers }, func(p *UserPrefs, v bool) {
+				generatorToggle(m, "generator-upper", locales.Uppercase(cx), "A–Z", func(p UserPrefs) bool { return p.PasswordOpts.Uppercase }, func(p *UserPrefs, v bool) { p.PasswordOpts.Uppercase = v }),
+				generatorToggle(m, "generator-lower", locales.Lowercase(cx), "a–z", func(p UserPrefs) bool { return p.PasswordOpts.Lowercase }, func(p *UserPrefs, v bool) { p.PasswordOpts.Lowercase = v }),
+				generatorToggle(m, "generator-numbers", locales.Numbers(cx), "0–9", func(p UserPrefs) bool { return p.PasswordOpts.Numbers }, func(p *UserPrefs, v bool) {
 					p.PasswordOpts.Numbers = v
 					if !v {
 						p.PasswordOpts.MinNumbers = 0
@@ -279,7 +280,7 @@ func passwordOptionsView(m *AppModel) core.Node {
 						p.PasswordOpts.MinNumbers = 1
 					}
 				}),
-				toggle("generator-special", locales.Symbols(cx), "! @ # $ % ^ & *", func(p UserPrefs) bool { return p.PasswordOpts.Special }, func(p *UserPrefs, v bool) {
+				generatorToggle(m, "generator-special", locales.Symbols(cx), "! @ # $ % ^ & *", func(p UserPrefs) bool { return p.PasswordOpts.Special }, func(p *UserPrefs, v bool) {
 					p.PasswordOpts.Special = v
 					if !v {
 						p.PasswordOpts.MinSpecial = 0
@@ -287,7 +288,7 @@ func passwordOptionsView(m *AppModel) core.Node {
 						p.PasswordOpts.MinSpecial = 1
 					}
 				}),
-				toggle("generator-ambiguous", locales.AvoidAmbiguous(cx), locales.AvoidAmbiguousDetail(cx), func(p UserPrefs) bool { return p.PasswordOpts.AvoidAmbiguous }, func(p *UserPrefs, v bool) { p.PasswordOpts.AvoidAmbiguous = v }),
+				generatorToggle(m, "generator-ambiguous", locales.AvoidAmbiguous(cx), locales.AvoidAmbiguousDetail(cx), func(p UserPrefs) bool { return p.PasswordOpts.AvoidAmbiguous }, func(p *UserPrefs, v bool) { p.PasswordOpts.AvoidAmbiguous = v }),
 			)),
 		},
 	}
@@ -295,16 +296,6 @@ func passwordOptionsView(m *AppModel) core.Node {
 
 func passphraseOptionsView(m *AppModel) core.Node {
 	cx := m.Scope
-	toggle := func(title, desc string, get func(p UserPrefs) bool, set func(p *UserPrefs, v bool)) core.Node {
-		return optionRow(title, desc, ui.Switch{
-			Label:   title,
-			Checked: func() bool { return get(m.Prefs.Get()) },
-			OnChange: func(v bool) {
-				m.UpdatePrefs(func(p UserPrefs) UserPrefs { set(&p, v); return p })
-				m.RegenerateSecret()
-			},
-		})
-	}
 	return core.View{
 		Class: "gap-4",
 		Children: []core.Node{
@@ -323,8 +314,8 @@ func passphraseOptionsView(m *AppModel) core.Node {
 					},
 					Style: core.Style{Width: core.Pt(64), TextAlign: core.TextAlignCenter},
 				}, 28)),
-				toggle(locales.CapitalizeWords(cx), locales.CapitalizeWordsExample(cx), func(p UserPrefs) bool { return p.PassphraseOpts.Capitalize }, func(p *UserPrefs, v bool) { p.PassphraseOpts.Capitalize = v }),
-				toggle(locales.IncludeNumber(cx), locales.IncludeNumberDetail(cx), func(p UserPrefs) bool { return p.PassphraseOpts.IncludeNum }, func(p *UserPrefs, v bool) { p.PassphraseOpts.IncludeNum = v }),
+				generatorToggle(m, "", locales.CapitalizeWords(cx), locales.CapitalizeWordsExample(cx), func(p UserPrefs) bool { return p.PassphraseOpts.Capitalize }, func(p *UserPrefs, v bool) { p.PassphraseOpts.Capitalize = v }),
+				generatorToggle(m, "", locales.IncludeNumber(cx), locales.IncludeNumberDetail(cx), func(p UserPrefs) bool { return p.PassphraseOpts.IncludeNum }, func(p *UserPrefs, v bool) { p.PassphraseOpts.IncludeNum = v }),
 			)),
 		},
 	}

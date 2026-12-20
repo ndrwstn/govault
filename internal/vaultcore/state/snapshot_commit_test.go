@@ -253,12 +253,12 @@ func TestService_UnreadablePersonalItemsAreReported(t *testing.T) {
 	env := newVaultTestEnv(t)
 	env.ciphers["c-blob"] = api.EncryptedCipher{ID: "c-blob", Type: api.CipherTypeLogin, Data: []byte(`"2.opaque|blob|mac"`)}
 	svc := loggedInTestService(t, env)
-	if got := svc.UnreadableItems(); len(got) != 1 || got[0] != "c-blob" {
-		t.Fatalf("UnreadableItems = %v", got)
+	if got := svc.BackupData().Unreadable; len(got) != 1 || got[0] != "c-blob" {
+		t.Fatalf("BackupData.Unreadable = %v", got)
 	}
 	svc.Lock()
-	if got := svc.UnreadableItems(); got != nil {
-		t.Fatalf("UnreadableItems while locked = %v", got)
+	if got := svc.BackupData().Unreadable; got != nil {
+		t.Fatalf("BackupData.Unreadable while locked = %v", got)
 	}
 }
 

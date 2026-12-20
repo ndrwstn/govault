@@ -426,7 +426,6 @@ trashSomeNotDeleted: "Часть элементов не удалось удал
 passkeysNotCopied: Passkey не копируются
 passkeysNotCopiedDetail: Копия содержит данные входа без ключа Passkey.
 cloneName: "{name} (копия)"
-newFolderTitle: Новая папка
 renameFolderTitle: Переименовать папку
 folderName: Название папки
 folderNameRequired: Укажите название папки.
@@ -438,7 +437,6 @@ folderDeleted: Папка удалена
 
 # Sync
 
-sessionExpiredToast: Сессия истекла
 sessionExpiredToastDetail: Войдите снова, чтобы возобновить синхронизацию.
 offlineToastDetail: Показано кэшированное хранилище.
 syncFailed: Ошибка синхронизации
@@ -499,7 +497,6 @@ passkeyStored: Хранится в этом элементе
 
 attachments: Вложения
 attachFile: Прикрепить файл
-attachFileTitle: Прикрепить файл
 attachButton: Прикрепить
 downloadFile: "Скачать {file}"
 deleteFile: "Удалить {file}"
@@ -645,20 +642,10 @@ importAlreadyIn: "Уже есть в {destination}"
 importUnsupported: GoVault пока не поддерживает сохранение таких элементов, поэтому он пропущен.
 importAmbiguous: Найдено несколько элементов с таким названием. Выберите «Создать», чтобы добавить как новый.
 importArchivedNoPremium: В копии архивирован; будет создан в хранилище, так как для архива нужен Premium.
-diffName: Название
-diffNotes: Заметки
 diffFolder: Папка
 diffFavorite: Избранное
 diffReprompt: Запрос пароля
 diffUsername: Имя пользователя
-diffPassword: Пароль
-diffTOTP: Код подтверждения
-diffWebsites: Веб-сайты
-diffPasskey: Passkey
-diffCard: Карта
-diffIdentity: Личные данные
-diffSSHKey: Ключ SSH
-diffCustomFields: Пользовательские поля
 
 # Settings
 
@@ -790,7 +777,6 @@ errorOffline: Сервер недоступен. Проверьте подклю
 errorRedirect: Сервер перенаправил на другой адрес; GoVault не переходит по перенаправлениям.
 errorNotFound: Сервер не нашёл этот элемент. Синхронизируйте и повторите попытку.
 errorRevisionConflict: Этот элемент был изменён на другом устройстве. Синхронизируйте и повторите попытку.
-errorAttachmentTooLarge: Максимальный размер вложения — 100 MiB.
 errorArchiveUnsupported: Этот сервер не поддерживает архив. Требуется Vaultwarden 1.36 или новее.
 errorPremiumRequired: Для архива требуется подписка Premium.
 errorAccountIDUnknown: Не удалось подтвердить ID аккаунта на сервере. Синхронизируйте и повторите попытку.
@@ -806,7 +792,6 @@ errorAttachmentNotFound: Этого вложения больше нет в эл
 errorHiddenByOrganization: Ваша организация скрывает секреты этого элемента.
 errorUnsupportedUpload: Сервер запросил неподдерживаемый способ загрузки вложения.
 errorServerMismatch: Сохранённый вход относится к другому серверу. Войдите снова.
-errorSignInRequired: Войдите снова для синхронизации. Пока хранилище доступно офлайн.
 errorDifferentAccount: Этот вход относится к другому аккаунту. Чтобы сменить аккаунт, сначала выйдите.
 errorSSOMasterPasswordRequired: Для этого аккаунта SSO ещё не задан мастер-пароль. Сначала задайте его в веб-хранилище.
 errorSSOForcePasswordReset: Ваша организация требует сбросить мастер-пароль. Сначала сбросьте его в веб-хранилище.
@@ -876,6 +861,37 @@ weakPassword: Слабый пароль
 # NSGo catalogs
 
 github.com/nsgo-dev/nsgo/desktop/locales:
+  cancel: "Отмена"
+  ok: "ОК"
+  scanCode: "Сканировать код"
+  takePhoto: "Сделать фото"
+  checkForUpdates: "Проверить наличие обновлений…"
+  roleTreeGrid: "древовидная таблица"
+  roleRowHeader: "заголовок строки"
+  roleSpinButton: "счётчик"
+  roleHeadingLevel: "заголовок уровня {level}"
+  stateLevel: "уровень {level}"
+  roleListBox: "список"
+  roleOption: "вариант"
+  roleComboBox: "поле со списком"
+  roleGroup: "группа"
+  roleRegion: "область"
+  roleNavigation: "навигация"
+  roleTree: "дерево"
+  roleTreeItem: "элемент дерева"
+  roleToolbar: "панель инструментов"
+  statePressed: "нажато"
+  stateBusy: "занято"
+  keyEnter: "Enter"
+  keyEscape: "Esc"
+  keyTab: "Tab"
+  keyBackspace: "Backspace"
+  keyDelete: "Del"
+  keyHome: "Home"
+  keyEnd: "End"
+  keyPageUp: "PgUp"
+  keyPageDown: "PgDn"
+  keySpace: "Пробел"
   edit: Правка
   window: Окно
   about: О программе
@@ -937,6 +953,10 @@ github.com/nsgo-dev/nsgo/desktop/locales:
   spokenSeparator: ", "
 
 github.com/nsgo-dev/nsgo/updater/locales:
+  updateReadyMessage: "Новая версия {app} готова. Перезапустите приложение, чтобы использовать её."
+  updateDevelopment: "Это сборка для разработки. Она не обновляется автоматически."
+  updateChannel: "Эта сборка обновляется через канал распространения, а не из приложения."
+  updateStore: "Приложение установлено через {store}. Обновлениями также управляет {store}."
   updateAvailable: "Доступна новая версия {app}"
   updateAvailableMessage: "Доступна версия {app} {version}. У вас установлена {current}."
   update: Обновить
@@ -951,6 +971,32 @@ github.com/nsgo-dev/nsgo/updater/locales:
   ok: ОК
 
 github.com/nsgo-dev/nsgo/base/locales:
+  calendarWeekdayName: "{d, date, ::EEEE}"
+  calendarDay: "{d, date, ::yMMMMEEEEd}"
+  emojiPicker: "Выбор эмодзи"
+  emojiSearch: "Поиск эмодзи"
+  emojiSearchPlaceholder: "Поиск эмодзи…"
+  emojiNoMatches: "Подходящих эмодзи нет"
+  emojiCategories: "Категории эмодзи"
+  emojiSkinTone: "Тон кожи"
+  emojiSkinToneDefault: "Тон кожи по умолчанию"
+  emojiSkinToneLight: "Светлый тон кожи"
+  emojiSkinToneMediumLight: "Умеренно светлый тон кожи"
+  emojiSkinToneMedium: "Средний тон кожи"
+  emojiSkinToneMediumDark: "Умеренно тёмный тон кожи"
+  emojiSkinToneDark: "Тёмный тон кожи"
+  emojiCategoryRecent: "Недавно использованные"
+  emojiCategorySmileys: "Смайлики и эмоции"
+  emojiCategoryPeople: "Люди и части тела"
+  emojiCategoryAnimals: "Животные и природа"
+  emojiCategoryFood: "Еда и напитки"
+  emojiCategoryTravel: "Путешествия и места"
+  emojiCategoryActivities: "Занятия"
+  emojiCategoryObjects: "Предметы"
+  emojiCategorySymbols: "Символы"
+  emojiCategoryFlags: "Флаги"
+  ratingValue: "Звёзды: {value} из {max}"
+  listResults: "{n, plural, =0 {Нет результатов} one {# результат} few {# результата} many {# результатов} other {# результата}}"
   sortBy: "Сортировать по: {column}"
   diffUnchangedLines: "{n, plural, one {# неизменённая строка} few {# неизменённые строки} many {# неизменённых строк} other {# неизменённой строки}}"
   diffExpandAll: Развернуть все
@@ -988,6 +1034,14 @@ github.com/nsgo-dev/nsgo/base/locales:
   calendarWeekday: "{d, date, ::EEEEE}"
   breadcrumbsMore: Ещё
   flowLabel: "{nodes, plural, one {# узел} few {# узла} many {# узлов} other {# узла}}, {edges, plural, one {# ребро} few {# ребра} many {# рёбер} other {# ребра}}"
+
+github.com/nsgo-dev/nsgo/mobile/locales:
+  tabBadgeNew: "Новое"
+  shareSaved: "Сохранено. Откройте {app}, чтобы продолжить."
+  shareFailed: "Не удалось передать данные в {app}. Попробуйте поделиться ещё раз."
+  shareTooLarge: "Слишком много данных для одной отправки. Выберите меньше элементов или элементы меньшего размера."
+  shareDone: "Готово"
+  shareCancel: "Отмена"
 
 github.com/nsgo-dev/nsgo/base/textview/locales:
   alertNote: Примечание

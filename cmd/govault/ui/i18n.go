@@ -15,8 +15,6 @@ import (
 	"github.com/txchen/govault/internal/vaultcore/state"
 )
 
-// Language is a language GoVault can show, by its BCP 47 tag and its name
-// in itself.
 type Language struct {
 	Tag, Name string
 }
@@ -73,7 +71,6 @@ func (m *AppModel) SetAppearance(pref string) {
 type RepromptAction string
 
 const (
-	RepromptContinue            RepromptAction = ""
 	RepromptCopyPassword        RepromptAction = "copyPassword"
 	RepromptRevealPassword      RepromptAction = "revealPassword"
 	RepromptCopyTOTP            RepromptAction = "copyTOTP"
@@ -99,7 +96,6 @@ const (
 	RepromptUpdateProtectedItem RepromptAction = "updateProtectedItem"
 )
 
-// CipherTypeLabel names an item type in the language shown under cx.
 func CipherTypeLabel(cx *core.Scope, t api.CipherType) string {
 	switch t {
 	case api.CipherTypeLogin:
@@ -244,7 +240,6 @@ func formatRelativeTime(cx *core.Scope, t time.Time) string {
 	return locales.ShortDate(cx, t.Local())
 }
 
-// KDFSummary describes an account's key derivation settings.
 func KDFSummary(cx *core.Scope, kdf crypto.KDFConfig) string {
 	if kdf.Type == crypto.KDFArgon2id {
 		return locales.KdfArgon2id(cx, int(kdf.MemoryMB), int(kdf.Iterations), int(kdf.Parallelism))
@@ -278,9 +273,6 @@ func formatByteSize(cx *core.Scope, n int64) string {
 // names; the comma reads naturally in the languages GoVault ships.
 func joinList(items []string) string { return strings.Join(items, ", ") }
 
-// errorText says what went wrong in err, in the language shown: a message
-// of its own for the errors the vault reports, else a general one with
-// the error's technical detail.
 func errorText(cx *core.Scope, err error) string {
 	if err == nil {
 		return ""
@@ -298,7 +290,7 @@ func errorText(cx *core.Scope, err error) string {
 	case errors.Is(err, api.ErrRevisionConflict):
 		return locales.ErrorRevisionConflict(cx)
 	case errors.Is(err, api.ErrAttachmentTooLarge):
-		return locales.ErrorAttachmentTooLarge(cx)
+		return locales.AttachmentLimit(cx)
 	case errors.Is(err, api.ErrSSOCallbackPortUnavailable):
 		return locales.ErrorSSOCallbackPortUnavailable(cx)
 	case errors.Is(err, api.ErrSSOStateMismatch):
@@ -336,7 +328,7 @@ func errorText(cx *core.Scope, err error) string {
 	case errors.Is(err, state.ErrServerMismatch):
 		return locales.ErrorServerMismatch(cx)
 	case errors.Is(err, state.ErrSignInRequired):
-		return locales.ErrorSignInRequired(cx)
+		return locales.SignInAgainToSync(cx)
 	case errors.Is(err, state.ErrDifferentAccount):
 		return locales.ErrorDifferentAccount(cx)
 	case errors.Is(err, state.ErrSSOMasterPasswordRequired):

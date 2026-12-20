@@ -10,12 +10,12 @@ import (
 	"crypto/rand"
 	"crypto/rsa"
 	"errors"
-	"math/big"
 	"net"
 	"slices"
 	"sync"
 	"time"
 
+	"github.com/txchen/govault/internal/vaultcore/crypto"
 	"golang.org/x/crypto/ssh"
 	"golang.org/x/crypto/ssh/agent"
 )
@@ -330,12 +330,7 @@ func zeroKey(raw any) {
 	case *ed25519.PrivateKey:
 		clear(*k)
 	case *rsa.PrivateKey:
-		ints := append([]*big.Int{k.D, k.Precomputed.Dp, k.Precomputed.Dq, k.Precomputed.Qinv}, k.Primes...)
-		for _, v := range ints {
-			if v != nil {
-				clear(v.Bits())
-			}
-		}
+		crypto.ZeroPrivateKey(k)
 	case *ecdsa.PrivateKey:
 		clear(k.D.Bits())
 	}

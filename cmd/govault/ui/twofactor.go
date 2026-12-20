@@ -129,12 +129,11 @@ func yubiKeyInput(m *AppModel) core.Node {
 		Value:          m.TwoFactorCode.Get,
 		OnChange:       m.TwoFactorCode.Set,
 		OnSubmit:       func(string) { m.VerifyTwoFactor() },
-		OnBlur:         settleSecureInput,
+		OnBlur:         m.settleSecureInput,
 		Disabled:       m.LoginBusy.Get,
 	})
 }
 
-// twoFactorMethod is how the method picker shows one method.
 type twoFactorMethod struct {
 	provider api.TwoFactorProvider
 	id       string
@@ -166,7 +165,6 @@ const (
 	toggleButtonText   core.Points = 13
 )
 
-// segmentedWidth is how wide a ToggleGroup of labels lays out.
 func segmentedWidth(cx *core.Scope, labels []string) core.Points {
 	var w core.Points
 	for i, label := range labels {
@@ -262,7 +260,6 @@ func emailCodeRow(m *AppModel) core.Node {
 
 func twoFactorEmblem() core.Node { return codeEmblem(lucide.ShieldCheck) }
 
-// codeEmblem is the badge over a sign-in step that asks for a code.
 func codeEmblem(glyph func() *core.SVG) core.Node {
 	const size core.Points = 56
 	return core.View{

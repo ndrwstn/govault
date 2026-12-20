@@ -42,10 +42,7 @@ type Environment struct {
 	// OpenURL opens a URL in the user's browser for interactive flows such
 	// as SSO. When nil, Run uses the platform's browser launcher.
 	OpenURL func(string) error
-	// SSOCallbackPorts overrides the localhost callback port range for SSO
-	// tests; zero uses api.SSOCallbackPortMin..api.SSOCallbackPortMax.
-	SSOCallbackPorts [2]int
-	Version          string
+	Version string
 	// GOOS selects platform defaults; runtime.GOOS when empty.
 	GOOS string
 	Now  func() time.Time

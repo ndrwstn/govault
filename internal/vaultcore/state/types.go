@@ -390,7 +390,6 @@ type VaultService interface {
 	ArchiveCipher(ctx context.Context, id string) error
 	UnarchiveCipher(ctx context.Context, id string) error
 	CanArchive() bool
-	UnreadableItems() []string
 	BackupData() BackupData
 	Account() Account
 	TrustedServerURL(accountID string) string

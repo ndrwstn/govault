@@ -33,9 +33,6 @@ type WindowState struct {
 	Maximized bool    `json:"maximized"`
 }
 
-// MainWindowPlacement is how to open the main window: at the saved frame,
-// at least the minimum size, or at the default size centered when nothing
-// was saved, and whether to maximize it once it is open.
 func MainWindowPlacement(saved *WindowState) (frame core.WindowFrame, width, height core.Points, maximize bool) {
 	if saved == nil || saved.Width <= 0 || saved.Height <= 0 {
 		return core.WindowFrame{}, MainWindowWidth, MainWindowHeight, false
@@ -48,12 +45,9 @@ func MainWindowPlacement(saved *WindowState) (frame core.WindowFrame, width, hei
 	return frame, width, height, saved.Maximized
 }
 
-// WindowTracker turns the frame and state changes of the main window into
-// saved WindowStates. It ignores full screen, so leaving the app in full
-// screen keeps the frame and maximized flag from before it, and it saves
-// nothing until the window was moved, resized or (un)maximized after it
-// settled, so a first launch keeps the default. Frame changes are saved after a short delay so
-// a drag does not write on every step; Flush saves at once.
+// WindowTracker ignores full screen to preserve the previous frame and
+// maximized state. Wait for a change after startup settles so a first
+// launch keeps the default. Debounce writes during drags.
 type WindowTracker struct {
 	save func(WindowState)
 	post func(func())
@@ -72,7 +66,6 @@ func NewWindowTracker(save func(WindowState), post func(func())) *WindowTracker 
 	return &WindowTracker{save: save, post: post, settleUntil: time.Now().Add(windowSettle)}
 }
 
-// Observe records the window as it is now.
 func (t *WindowTracker) Observe(frame core.WindowFrame, maximized, fullScreen bool) {
 	if fullScreen || frame.Width <= 0 || frame.Height <= 0 {
 		return
@@ -108,7 +101,6 @@ func (t *WindowTracker) Observe(frame core.WindowFrame, maximized, fullScreen bo
 	t.timer = time.AfterFunc(windowSaveDelay, func() { t.post(t.Flush) })
 }
 
-// Flush saves a pending change now.
 func (t *WindowTracker) Flush() {
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -127,7 +119,6 @@ func (t *WindowTracker) flushLocked() {
 	t.save(t.current)
 }
 
-// SaveMainWindow stores the main window state in the preferences.
 func (m *AppModel) SaveMainWindow(st WindowState) {
 	m.UpdatePrefs(func(p UserPrefs) UserPrefs {
 		cp := st

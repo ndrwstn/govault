@@ -66,9 +66,8 @@ type Policy struct {
 
 // Organization user types.
 const (
-	OrgUserOwner  = 0
-	OrgUserAdmin  = 1
-	OrgUserCustom = 4
+	OrgUserOwner = 0
+	OrgUserAdmin = 1
 )
 
 // OpenVault decrypts a raw sync response with userKey, keeping the

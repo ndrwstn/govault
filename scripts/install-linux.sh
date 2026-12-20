@@ -88,7 +88,7 @@ else
 fi
 desktop_file="${share_dir}/applications/${app_id}.desktop"
 icon_file="${share_dir}/icons/hicolor/512x512/apps/${app_id}.png"
-# The first line of the gv launcher; a gv without it is not ours.
+# The marker follows the shebang; never replace a gv without it.
 gv_marker="# gv launcher installed by GoVault's install-linux.sh"
 
 is_gv_launcher() { [ -f "$1" ] && [ "$(sed -n 2p "$1")" = "$gv_marker" ]; }

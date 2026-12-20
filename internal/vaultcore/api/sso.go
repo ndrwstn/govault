@@ -195,12 +195,6 @@ type SSOCallbackServer struct {
 	closeOnce   sync.Once
 }
 
-// StartSSOCallbackDefault starts a loopback callback server on the first
-// available port in 8065..8070.
-func StartSSOCallbackDefault(expectedState string) (*SSOCallbackServer, error) {
-	return StartSSOCallback(expectedState, SSOCallbackPortMin, SSOCallbackPortMax)
-}
-
 // StartSSOCallback starts a loopback callback server on the first available
 // port in [portMin, portMax]. Passing portMin=0, portMax=0 binds an
 // ephemeral loopback port (intended for tests).

@@ -1,28 +1,27 @@
-# GoVault Architecture and MVP Design
+# GoVault architecture
 
 ## Goal
 
-Deliver a fast, low-memory, zero-CGO native desktop client for self-hosted Vaultwarden (Bitwarden-compatible) servers, targeting macOS (primary development host, with Touch ID unlock) and Linux desktop, built on a UI-agnostic Go core (`vaultcore`) and an NSGo (`nsgo.dev`) native-view frontend.
+GoVault is a native desktop client for Vaultwarden and Bitwarden on macOS, Windows and Linux. The NSGo desktop app and the headless `gv` CLI share a UI-independent Go core (`internal/vaultcore`) but have separate sign-ins and local caches.
 
 ## Non-goals
 
 - **Mobile apps (iOS / Android)**: Official Bitwarden mobile apps are already native Swift/Kotlin + Rust SDK with deep OS AutoFill and Passkey integration. GoVault focuses on replacing the heavy Electron desktop client.
 - **Browser extension replacement**: Official browser extensions remain the recommended tool for in-browser autofill; both connect to the same Vaultwarden server.
-- **OS-level FIDO2/Passkey provider & SSH Agent (in MVP)**: Deferred out of MVP; SSH Agent can be considered in a later phase.
+- **OS-level passkey provider**: GoVault preserves passkeys on vault items but does not register as a system provider.
 - **Enterprise-only features**: Key Connector, Trusted Device Encryption, billing, directory connector, and Vaultwarden admin panel.
 - **Embedded SQLite database**: Explicitly excluded to keep zero-CGO cross-compilation, minimal binary size, and zero plaintext on disk.
 
 ## Scope and Constraints
 
-- **Server compatibility**: Self-hosted Vaultwarden (Bitwarden API compatible).
-- **Development host & platforms**: Developed primarily on macOS; targets macOS and Linux desktop (Windows remains feasible via the same zero-CGO build).
+- **Servers**: Self-hosted Vaultwarden, Bitwarden Cloud and self-hosted Bitwarden.
 - **Performance & efficiency**: Fast startup/search and minimal CPU and memory footprint.
-- **macOS Touch ID**: Fingerprint (Touch ID) unlock supported on macOS.
+- **Local unlock**: Master password, optional device-local app password or PIN, Touch ID on macOS and Windows Hello on Windows. Hello falls back to session-only unlock if persistent protection is unavailable.
 - **Storage**: No SQLite database; atomic encrypted JSON snapshots on disk and in-memory search.
 - **Authentication**: Email + master password and browser-based OAuth2 + PKCE (`S256`) SSO (via a `http://localhost:8065..8070` loopback callback, requiring Vaultwarden 1.37.4+ or Bitwarden Cloud/Self-hosted for desktop, followed by master password unlock for accounts with a master password; Key Connector and Trusted Device Encryption are not supported yet), plus two-step login with an authenticator app (provider `0`), email codes (provider `1`) or a YubiKey OTP (provider `3`, the 44-character modhex code the key types, checked for shape before it is sent) and an optional remembered device. When several are offered, the default follows Bitwarden's priority: YubiKey, then authenticator, then email. Other providers (WebAuthn, Duo) show a clear unsupported message. Bitwarden's new device verification is supported too: an account without two-step login signing in from a device the server does not know is asked for a code emailed to it, with Resend Code (`api.NewDeviceVerificationRequiredError`, `newDeviceOtp`).
-- **Vault scope**: Personal vault (Login, Secure Note, Card, Identity, Folders, Trash, TOTP codes, Password/Passphrase generator) and organization items in shared collections. Attachments and Sends are still planned.
-- **macOS concealed clipboard**: Included in MVP (`org.nspasteboard.ConcealedType` and `org.nspasteboard.TransientType`) so clipboard managers do not record copied secrets.
-- **No Quick Access panel**: The floating panel and global hotkey were dropped; the main window search (`Cmd+F`) covers that workflow.
+- **Vault scope**: Personal and organization items: logins, secure notes, cards, identities, SSH keys, bank accounts, driver’s licenses and passports. Supports folders, collections, attachments, Archive, Trash, TOTP, password and username generation, Vault Health, backups and an optional read-only SSH agent. Bitwarden Send is not supported.
+- **macOS concealed clipboard**: Marks copies with `org.nspasteboard.ConcealedType` and `org.nspasteboard.TransientType` for clipboard managers that honor them.
+- **Window access**: An optional global shortcut shows or hides the main window. `Cmd/Ctrl+F` focuses search; there is no separate Quick Access panel.
 - **UI framework**: NSGo (`nsgo.dev`) native-view engine, kept strictly isolated from `vaultcore` so the core remains reusable across any UI layer.
 
 ### Engineering Resource Targets
@@ -43,7 +42,7 @@ Strict separation ensures `vaultcore` has **zero imports** of `nsgo` or any GUI 
 |  cmd/govault  (NSGo Desktop App Shell)                            |
 |  - Optional menu bar icon, Main Window, in-app updates            |
 |  - Signals & Views (Unlock, Vault SplitView, Editor, Generator)   |
-|  - Adapters: SecretsAdapter (cx.Secrets), BiometricAdapter,       |
+|  - Adapters: BiometricSecretStore (core.Secrets),                  |
 |              ClipboardAdapter (with concealed/auto-clear),        |
 |              Notification/Lifecycle hooks                         |
 +-------------------------------+-----------------------------------+
@@ -58,7 +57,7 @@ Strict separation ensures `vaultcore` has **zero imports** of `nsgo` or any GUI 
 |  - realtime/   : SignalR/MessagePack WebSocket (/notifications/hub)|
 |  - store/      : Store interface + atomic encrypted JSON file     |
 |  - state/      : Lock/Unlock state machine, in-memory decrypted   |
-|                  vault, fuzzy search index, memory wipe on lock   |
+|                  vault, search, snapshot publication              |
 |  - totp/       : RFC 6238 / otpauth:// URI parser & generator     |
 |  - gen/        : CSPRNG password & EFF-style passphrase generator |
 +-------------------------------------------------------------------+
@@ -70,7 +69,7 @@ Follows the Bitwarden/Vaultwarden cryptographic specification (see [`vaultcore-s
 
 1. **Prelogin**: `POST /identity/accounts/prelogin` returns KDF type (`0` = PBKDF2-SHA256, `1` = Argon2id) and parameters.
 2. **Master Key Derivation**:
-   - Email is normalized (`strings.ToLower(strings.TrimSpace(email))`).
+   - For password sign-in, normalize the email (`strings.ToLower(strings.TrimSpace(email))`). When unlocking a saved snapshot, use the server-provided `KDFSalt` verbatim if present, otherwise the normalized email.
    - `PBKDF2`: `PBKDF2-HMAC-SHA256(password, email, iterations, 32)`.
    - `Argon2id`: `Argon2id(password, SHA256(email), time=iterations, memory=kdfMemory*1024 KiB, threads=kdfParallelism, keyLen=32)`.
    - **Memory reclamation**: After Argon2id completes and sensitive temporary buffers are zeroed, call `debug.FreeOSMemory()` so the working set is returned to the OS promptly.
@@ -81,7 +80,7 @@ Follows the Bitwarden/Vaultwarden cryptographic specification (see [`vaultcore-s
    - `macKey = HKDF-Expand(SHA256, masterKey, "mac", 32)`
 5. **Protected Symmetric User Key**:
    - Server returns `Key` (EncString) in token/sync response; decrypting yields the 64-byte **User Key** (`userEncKey` 32B + `userMacKey` 32B).
-   - **Invariant**: Never store the raw master password on disk or in Keychain. Only the decrypted User Key (and OAuth refresh token) is stored in Keychain when Touch ID unlock is enabled.
+   - **Invariant**: Never store the raw master password on disk or in Keychain. Touch ID enrollment stores the User Key separately from the saved sign-in.
 6. **CipherString (`EncString`) & Per-Cipher Key**:
    - Standard Type 2 (`AesCbc256_HmacSha256_B64`): verify HMAC-SHA256 (`MAC(iv || ct, macKey)`) in constant time before AES-256-CBC decryption.
    - If a cipher has a non-empty `cipher.key`, unwrap that 64-byte per-cipher symmetric key first and use it to decrypt the cipher's fields.
@@ -94,12 +93,12 @@ Follows the Bitwarden/Vaultwarden cryptographic specification (see [`vaultcore-s
 1. **Enrollment (opt-in in Settings after master-password unlock)**:
    - Check `cx.BiometricAvailability` returns `core.BiometricFingerprint` (Touch ID) or `core.BiometricFace`.
    - Prompt once with `cx.AuthenticateBiometric("Enable Touch ID for GoVault", ...)`.
-   - On `core.BiometricSuccess`, store the 64-byte User Key (base64) in `cx.Secrets()` under `"userkey:" + accountID`.
+   - On success, `BiometricSecretStore` stores the 64-byte User Key under `userkey:<accountID>` using one of the two paths below.
 2. **Unlock Flow**:
-   - Run `cx.AuthenticateBiometric("Unlock GoVault", ...)` -> on success, fetch `userkey:<id>` off the UI goroutine via `cx.Secrets().Get(...)`, load encrypted snapshot from disk, decrypt into memory, and transition state to `Unlocked`.
+   - Read the biometric key off the UI goroutine. The hardware-bound path authenticates during the read; the fallback uses `AuthenticateBiometric` first. Unlock the encrypted snapshot with the recovered key.
    - If Touch ID fails, cancels, or is unavailable, seamlessly fall back to Master Password input.
 3. **Keychain Enforcement Note (Verified)**:
-   - Verified in `nsgo-dev/nsgo` (`internal/platform/apple/secrets.go` @ `1099393de136`): with empty `AccessGroup`, `core.Secrets` uses the macOS login Keychain (requires no entitlements and works on ad-hoc dev builds; `Accessible` only applies when `AccessGroup` is set on the Data Protection Keychain, which requires a signed app with `keychain-access-groups`). It does **not** set `SecAccessControl` (`biometryCurrentSet`), relying on app-level `LAContext` Touch ID gating (`apple/biometric.go`). Acceptable for MVP; hardware-enforced `SecAccessControl` can be added in Phase 2 for signed release builds.
+   - With an empty access group, NSGo’s `core.Secrets` uses the login Keychain. This path does not enforce `biometryCurrentSet`; GoVault gates access at the app level with `LAContext`.
    - **Hardware-enforced key with fallback (`cmd/govault/biokeychain*.go`)**: `BiometricSecretStore` wraps `core.Secrets` and handles only `userkey:<accountID>`. On save it first tries the Data Protection Keychain (`kSecUseDataProtectionKeychain`) with a `SecAccessControl` of `kSecAttrAccessibleWhenUnlockedThisDeviceOnly` + `kSecAccessControlBiometryCurrentSet`, through `purego` and `Security.framework`. If that succeeds the login Keychain copy is deleted and unlock reads the item directly, so macOS shows its own Touch ID prompt and GoVault skips `LAContext` (no double prompt). If macOS answers `errSecMissingEntitlement` (`-34018`) or the access control cannot be created, the key goes to the login Keychain and unlock keeps the `LAContext` gate. Delete clears both stores. Settings → Security shows which protection is active.
    - **Verified behavior** (macOS 27.2.1, arm64, `SecAccessControlCreateWithFlags` succeeds in every case):
 
@@ -112,19 +111,19 @@ Follows the Bitwarden/Vaultwarden cryptographic specification (see [`vaultcore-s
      The login Keychain round trip through the same bindings succeeds for both binaries. The hardware path therefore needs a build with an embedded provisioning profile that grants `keychain-access-groups` (for example a Mac App Store or profile-signed build). Current Developer ID releases use the app-gated login Keychain path, and the code switches to the hardware path automatically when the entitlement is present. Rerun the probe with `GOVAULT_KEYCHAIN_PROBE=1 go test -run Probe -v ./cmd/govault`, or build it with `go test -c` and sign it first.
 4. **Lock Triggers**:
    - Manual lock (`Cmd+L` / menu bar), configurable idle timeout (default 15 minutes), and, on macOS, system sleep or screen lock (`NSWorkspaceWillSleepNotification` and `com.apple.screenIsLocked`, observed via `purego/objc`; on by default, toggle in Settings).
-   - On lock: zero in-memory User Key, org keys and decrypted cipher structs, stop all UI timers, clear UI signals and release Secure Event Input.
+   - Lock ends the session, zeroes the active User Key and organization keys, drops references to decrypted items, clears the UI, stops TOTP and releases Secure Event Input. Go strings cannot be reliably overwritten.
 
 ### 4. Storage, Sync, and Real-Time Updates
 
-1. **Local Storage (Zero SQLite, Zero Plaintext on Disk)**:
-   - **Encrypted Vault Snapshot**: `cx.DataDir()/vault_<accountID>.enc.json` — stores the raw encrypted `/api/sync` response payload plus local metadata (`lastSyncAt`, `revisionDate`, `serverURL`, `email`, `kdfParams`). Written atomically via temp file + `fsync` + `os.Rename` with `0600` permissions.
-   - **Secrets (`cx.Secrets()`)**: OAuth `refresh_token` and (if Touch ID enabled) `user_key`.
+1. **Local storage**:
+   - **Vault snapshot**: `vault_<accountID>.enc.json` in the data directory contains the encrypted `/api/sync` payload and readable metadata such as server URL, email, KDF parameters and sync time. `store.FileStore` uses `privatefile` for same-directory atomic replacement (0600 on Unix, user-only DACL on Windows).
+   - **Credentials**: The OS credential store holds sign-in secrets separately from the snapshot. Biometric key storage depends on the platform and enrollment.
    - **Preferences (`cx.Storage()`)**: Non-sensitive UI settings via `core.NewPersisted`.
-   - **Favicon Cache**: icons from `<server>/icons/<domain>/icon.png`, stored in `cx.CacheDir()/icons/<domain>.png` plus a 256-entry memory LRU and a negative cache; fetched by 4 bounded workers. The "Show website icons" toggle disables all requests, and "Clear Icon Cache" removes them.
+   - **Favicons**: The optional icon service uses bounded workers and an in-memory cache. Disk entries are scoped by account and use keyed names rather than plaintext domains. No account ID means memory-only caching.
 2. **Sync Flow**:
-   - On unlock: immediately decrypt local `vault_<accountID>.enc.json` so the UI is usable offline in `< 50 ms`.
+   - Unlock decrypts the cached vault before a network refresh, so reads work offline.
    - In background: call `GET /api/accounts/revision-date`; only fetch full `GET /api/sync` if the server revision date is newer (or on manual sync `Cmd+R`).
-   - Transparent access-token refresh via `POST /identity/connect/token` (`grant_type=refresh_token`).
+   - Access tokens refresh via `POST /identity/connect/token`. `state/service_sync.go` serializes snapshot writes and rejects stale sync results. If a server change succeeds but local persistence fails, memory still reflects the change and the caller receives a `LocalCopyError`.
 3. **Real-Time Push (`internal/vaultcore/realtime`)**:
    - Connects to `wss://<host>/notifications/hub?access_token=<token>` using SignalR handshake + varint-framed MessagePack (matching Vaultwarden `src/api/notifications.rs`).
    - Handles cipher/folder/vault sync triggers and `LogOut` pushes with exponential backoff reconnect.
@@ -139,16 +138,7 @@ See [`ui-and-state-machine.md`](ui-and-state-machine.md) for complete wireframes
 - **macOS Concealed Clipboard**: Dedicated zero-CGO `clipboard_darwin.go` helper via `purego/objc` setting `org.nspasteboard.ConcealedType` and `org.nspasteboard.TransientType` and checking `NSPasteboard.changeCount` before auto-clearing.
 - **CPU & Memory Safeguards**: Visibility-gated 1s TOTP ticker (stopped when hidden/locked/non-TOTP), single `time.AfterFunc` idle lock timer, and `debug.FreeOSMemory()` post-Argon2id.
 
-### 6. Phased Roadmap
-
-| Phase | Scope |
-| --- | --- |
-| **Phase 0: Feasibility Spike** | macOS NSGo smoke test measuring cold-start time, idle/active RSS & CPU, Touch ID (`core.Biometric`), Keychain (`core.Secrets`), `desktop.OpenPanel`, and `clipboard_darwin.go`. |
-| **Phase 1: MVP** | `vaultcore` (Prelogin, PBKDF2 & Argon2id, OAuth2 email+password login, AES-256-CBC-HMAC, `/api/sync`, encrypted JSON cache, personal Login/Note/Card/Identity CRUD, Folders, Trash, TOTP code generation, Password/Passphrase Generator, SignalR WS sync) + NSGo Main Window + macOS Touch ID + Auto-clearing concealed clipboard + macOS & Linux builds. |
-| **Phase 2: Daily-Driver Polish** | Shipped in 0.2.x: 2FA login (authenticator and email), organizations and shared collections, favicon cache with privacy toggle, lock on macOS sleep/screen lock, signed auto-update feed. Remaining: WebAuthn 2FA, attachments, Bitwarden Send, multi-account switching, Linux Secret Service + tray polish. |
-| **Phase 3: Optional Power Features** | Local Vault Health / weak-password report, Optional SSH Agent (`ssh-agent` socket serving SSH Key ciphers), Windows packaging. |
-
-### 7. Target Repository Layout
+### 6. Repository layout (selected files)
 
 ```text
 govault/
@@ -165,28 +155,27 @@ govault/
 │   │   ├── locales/            # UI message catalogs: en.yaml source, generated catalog_gen.go (see i18n.md)
 │   │   ├── main.go
 │   │   ├── app.go              # menu bar icon, window lifecycle, updates
-│   │   ├── adapters.go         # NSGo Secrets/Biometric/Clipboard bridges
+│   │   ├── adapters.go         # clipboard, snapshot discovery and offline verification
 │   │   ├── clipboard_darwin.go # concealed NSPasteboard helper (purego/objc)
 │   │   ├── secureinput_darwin.go # Secure Event Input release (purego)
 │   │   ├── sleeplock_darwin.go # sleep/screen-lock observers (purego/objc)
 │   │   └── ui/                 # Login/2FA, Lock, Vault, Editor, Generator, Settings, favicons
 │   └── gv/                     # bw-compatible CLI (see cli-design.md)
-├── internal/
-│   ├── cli/                    # gv commands, parsing, prompts and bw-shaped output
-│   ├── fakeserver/             # Bitwarden-compatible test server
-│   └── vaultcore/
-│       ├── crypto/             # KDF, HKDF, EncString, AES-CBC-HMAC, RSA, zeroize
-│       ├── api/                # HTTP client, auth, sync, cipher/folder endpoints
-│       ├── realtime/           # SignalR MessagePack WebSocket client
-│       ├── store/              # Store interface + atomic encrypted JSON store
-│       ├── state/              # Vault state machine, in-memory index, fuzzy search
-│       ├── totp/               # RFC 6238 TOTP
-│       ├── gen/                # Password & passphrase generator, fingerprint phrases
-│       ├── profile/            # gv's multi-process sign-in, sessions and cache
-│       ├── keyring/            # OS credential stores for gv
-│       └── privatefile/        # user-only files and atomic writes
-└── assets/
-    └── Icon.png
+└── internal/
+    ├── cli/                    # gv commands, parsing, prompts and bw-shaped output
+    ├── fakeserver/             # Bitwarden-compatible test server
+    └── vaultcore/
+        ├── crypto/             # KDF, HKDF, EncString, AES-CBC-HMAC, RSA, zeroize
+        ├── api/                # HTTP client, auth, sync, cipher/folder endpoints
+        ├── realtime/           # SignalR MessagePack WebSocket client
+        ├── store/              # Store interface + atomic encrypted JSON store
+        ├── state/              # service, auth, unlock, sync, cipher operations and search
+        ├── totp/               # RFC 6238 TOTP
+        ├── gen/                # Password & passphrase generator, fingerprint phrases
+        ├── profile/            # gv's multi-process sign-in, sessions and cache
+        ├── keyring/            # OS credential stores
+        ├── uuid/               # random device, profile and backup IDs
+        └── privatefile/        # user-only files and atomic writes
 ```
 
 ## Acceptance Criteria
@@ -196,7 +185,7 @@ govault/
 - [ ] On macOS, Touch ID unlocks the vault without re-entering the master password, and locking clears decrypted keys/ciphers from memory.
 - [ ] On macOS, copied secrets carry `org.nspasteboard.ConcealedType` and `org.nspasteboard.TransientType` pasteboard markers and auto-clear after the configured timeout.
 - [ ] Resource targets verified on macOS: idle tray memory `< 30 MB` physical footprint (RSS on Linux), active window `< 70 MB` physical footprint (RSS on Linux), idle CPU `~0%`.
-- [ ] `go tool nsgo build ./cmd/govault` from macOS produces runnable macOS (`.app`/`.dmg`) and Linux (`.AppImage`/`.deb`) packages with `CGO_ENABLED=0`.
+- [ ] Verify desktop packages for macOS, Windows and Linux on their target systems (see [releasing](releasing.md)).
 
 ## Risks
 

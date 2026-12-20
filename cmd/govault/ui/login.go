@@ -114,7 +114,7 @@ func signInView(cx *core.Scope, m *AppModel) core.Node {
 					OnChange:      m.LoginEmail.Set,
 					Disabled:      func() bool { return m.LoginBusy.Get() || m.signInPinned() },
 				})),
-				formField(locales.MasterPassword(cx), passwordField(cx, base.Input{
+				formField(locales.MasterPassword(cx), m.passwordField(cx, base.Input{
 					TestID:        "login-password",
 					Placeholder:   locales.Required(cx),
 					NoAutoCorrect: true,
@@ -313,7 +313,7 @@ func sizedInput(in base.Input, height core.Points) ui.Input {
 func authInput(in base.Input) core.Node { return sizedInput(in, authFieldHeight) }
 
 // passwordField is a masked input with a reveal toggle and optional trailing controls inside its rim.
-func passwordField(cx *core.Scope, in base.Input, height core.Points, show *core.Signal[bool], toggleTestID string, trailing ...core.Node) core.Node {
+func (m *AppModel) passwordField(cx *core.Scope, in base.Input, height core.Points, show *core.Signal[bool], toggleTestID string, trailing ...core.Node) core.Node {
 	inset := core.Points(34 + 28*len(trailing))
 	toggleLabel := locales.TogglePasswordVisibility(cx)
 	if in.Label != "" {
@@ -339,7 +339,7 @@ func passwordField(cx *core.Scope, in base.Input, height core.Points, show *core
 			core.Dynamic(func(cx *core.Scope) core.Node {
 				field := in
 				field.Masked = !show.Get()
-				field.OnBlur = settleSecureInput
+				field.OnBlur = m.settleSecureInput
 				field.Style = core.Style{Padding: core.Edges{Left: 10, Right: inset}}.Merge(field.Style)
 				return sizedInput(field, height)
 			}),

@@ -26,12 +26,12 @@ Build all six targets into a clean output directory with the existing Ed25519 se
 
 ```sh
 scripts/build-release.sh -installers -sign "$DEVELOPER_ID" -notarize "$NOTARY_PROFILE"
-go tool nsgo publish preflight updates -installers -previous-build 0.9.7 ./cmd/govault
+go tool nsgo publish preflight updates -installers -previous-build "${PREVIOUS_BUILD:?set the last shipped build}" ./cmd/govault
 cat dist/releases/*.sha256 > dist/releases/checksums.txt
 scripts/sign-checksums.sh dist/releases/checksums.txt
 ```
 
-Use the last shipped version for `-previous-build`. Preflight is offline; stop if it fails. NSGo writes individual checksum files, not the signed list that `scripts/install-linux.sh` requires. The list uses GoVault's separate SSH release key.
+Set `PREVIOUS_BUILD` to the last shipped build number (the version without `v` when no build number is set, e.g. `0.9.11` when preparing `0.9.12`). `-previous-build` checks that the new build is strictly newer; it is not the legacy appcast cutoff. Preflight is offline; stop if it fails. NSGo writes individual checksum files, not the signed list that `scripts/install-linux.sh` requires. The list uses GoVault's separate SSH release key.
 
 Upload the installers, `nsgo-update.yaml`, all six `appcast-<target>.xml` files, their `.sha256` files, any external `nsgo-update-notes-*.md` files, and both `checksums.txt` and `checksums.txt.sig` together before making the GitHub release latest. Keep the filenames: the signed manifest lists packages by relative URL. macOS has separate Apple silicon and Intel DMGs, not a universal app.
 

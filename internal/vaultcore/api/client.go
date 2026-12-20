@@ -180,7 +180,6 @@ type PasswordLoginOptions struct {
 // *TwoFactorRequiredError or *NewDeviceVerificationRequiredError when the
 // server asks for a code.
 func (c *Client) LoginPasswordWith(ctx context.Context, email, masterPasswordHash string, opts PasswordLoginOptions) (*TokenResponse, error) {
-	twoFactor := opts.TwoFactor
 	normEmail := crypto.NormalizeEmail(email)
 	form := url.Values{
 		"grant_type":       {"password"},
@@ -192,15 +191,7 @@ func (c *Client) LoginPasswordWith(ctx context.Context, email, masterPasswordHas
 		"deviceName":       {c.deviceName},
 		"deviceType":       {strconv.Itoa(c.deviceType)},
 	}
-	if twoFactor != nil {
-		form.Set("twoFactorProvider", strconv.Itoa(int(twoFactor.Provider)))
-		form.Set("twoFactorToken", strings.Join(strings.Fields(twoFactor.Token), ""))
-		if twoFactor.Remember {
-			form.Set("twoFactorRemember", "1")
-		} else {
-			form.Set("twoFactorRemember", "0")
-		}
-	}
+	setTwoFactor(form, opts.TwoFactor)
 	if otp := strings.Join(strings.Fields(opts.NewDeviceOTP), ""); otp != "" {
 		form.Set("newDeviceOtp", otp)
 	}
@@ -208,6 +199,23 @@ func (c *Client) LoginPasswordWith(ctx context.Context, email, masterPasswordHas
 		"Auth-Email": base64.RawURLEncoding.EncodeToString([]byte(normEmail)),
 	}
 
+	return c.postToken(ctx, form, headers)
+}
+
+func setTwoFactor(form url.Values, tf *TwoFactorLogin) {
+	if tf == nil {
+		return
+	}
+	form.Set("twoFactorProvider", strconv.Itoa(int(tf.Provider)))
+	form.Set("twoFactorToken", strings.Join(strings.Fields(tf.Token), ""))
+	if tf.Remember {
+		form.Set("twoFactorRemember", "1")
+	} else {
+		form.Set("twoFactorRemember", "0")
+	}
+}
+
+func (c *Client) postToken(ctx context.Context, form url.Values, headers map[string]string) (*TokenResponse, error) {
 	raw, err := c.do(ctx, http.MethodPost, "/identity/connect/token", "application/x-www-form-urlencoded", "", headers, []byte(form.Encode()))
 	if err != nil {
 		return nil, err
@@ -243,25 +251,8 @@ func (c *Client) LoginSSO(ctx context.Context, opts SSOLoginOptions) (*TokenResp
 		"deviceName":       {c.deviceName},
 		"deviceType":       {strconv.Itoa(c.deviceType)},
 	}
-	if tf := opts.TwoFactor; tf != nil {
-		form.Set("twoFactorProvider", strconv.Itoa(int(tf.Provider)))
-		form.Set("twoFactorToken", strings.Join(strings.Fields(tf.Token), ""))
-		if tf.Remember {
-			form.Set("twoFactorRemember", "1")
-		} else {
-			form.Set("twoFactorRemember", "0")
-		}
-	}
-
-	raw, err := c.do(ctx, http.MethodPost, "/identity/connect/token", "application/x-www-form-urlencoded", "", nil, []byte(form.Encode()))
-	if err != nil {
-		return nil, err
-	}
-	var resp TokenResponse
-	if err := json.Unmarshal(raw, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	setTwoFactor(form, opts.TwoFactor)
+	return c.postToken(ctx, form, nil)
 }
 
 // LoginAPIKey exchanges a personal API key for an access token with the
@@ -277,15 +268,7 @@ func (c *Client) LoginAPIKey(ctx context.Context, clientID, clientSecret string)
 		"deviceName":       {c.deviceName},
 		"deviceType":       {strconv.Itoa(c.deviceType)},
 	}
-	raw, err := c.do(ctx, http.MethodPost, "/identity/connect/token", "application/x-www-form-urlencoded", "", nil, []byte(form.Encode()))
-	if err != nil {
-		return nil, err
-	}
-	var resp TokenResponse
-	if err := json.Unmarshal(raw, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return c.postToken(ctx, form, nil)
 }
 
 func (c *Client) RefreshToken(ctx context.Context, refreshToken string) (*TokenResponse, error) {
@@ -294,16 +277,7 @@ func (c *Client) RefreshToken(ctx context.Context, refreshToken string) (*TokenR
 		"refresh_token": {refreshToken},
 		"client_id":     {c.clientID},
 	}
-
-	raw, err := c.do(ctx, http.MethodPost, "/identity/connect/token", "application/x-www-form-urlencoded", "", nil, []byte(form.Encode()))
-	if err != nil {
-		return nil, err
-	}
-	var resp TokenResponse
-	if err := json.Unmarshal(raw, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return c.postToken(ctx, form, nil)
 }
 
 func (c *Client) RevisionDate(ctx context.Context, accessToken string) (time.Time, error) {

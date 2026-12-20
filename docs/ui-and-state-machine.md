@@ -2,21 +2,21 @@
 
 ## Goal
 
-Define the desktop user interface wireframes, application/view state machines, keyboard shortcuts, and NSGo reactive signal graph for `govault` MVP so `cmd/govault` can be implemented directly against `internal/vaultcore` with minimal ambiguity and strict CPU/memory discipline.
+This guide describes the desktop UI and its state transitions. The wireframes illustrate the main flows, not every control or platform variation.
 
 ## Non-goals
 
 - Visual branding assets, custom illustrations, or marketing pages.
-- Screens not built yet: Attachment uploader, Bitwarden Send list, multi-account switcher, moving items between organizations.
-- Mobile/responsive phone layouts (desktop macOS and Linux only).
+- Bitwarden Send and moving items between organizations.
+- Mobile layouts. The desktop targets are macOS, Windows and Linux.
 
 ## Requirements and Constraints
 
 - Built with NSGo (`nsgo-dev/nsgo`) native views (`core.View`, `core.Text`, `core.Input`, `core.Scroll`, `core.List`, `ui.Button`, `ui.ToastContent`, `desktop.*`) styled uniformly with `core.Style` and Tailwind CSS 4 classes (avoiding Linux-unsupported backdrop filters for critical contrast).
-- Strictly event-driven: zero timers when locked or when no visible view displays a TOTP item.
+- Gate the one-second TOTP ticker on a visible vault detail with a TOTP seed. Idle lock uses a separate one-shot timer.
 - All `vaultcore` I/O, KDF derivation, and `cx.Secrets()` calls run off the NSGo engine goroutine and marshal UI state updates back via `cx.Post(...)`.
-- Touch ID on macOS is first-class on the Lock Screen, with seamless Master Password fallback.
-- There is no Quick Access panel or global hotkey; `Cmd+F` in the main window is the quick-search path.
+- Offer Touch ID on macOS and Windows Hello on Windows, with password fallback.
+- An optional global shortcut toggles the main window. `Cmd/Ctrl+F` focuses search in that window.
 
 ## Design
 
@@ -44,7 +44,7 @@ GoVault runs as a desktop app with an optional menu bar icon (`desktop.SetShutdo
 
 **Memory rule on window close**:
 - Closing the Main Window destroys its window surface (releasing native view allocations) while the menu bar icon, if shown, keeps the app reachable.
-- Locking (`Cmd+L`, idle timeout, menu bar Lock Now, or macOS sleep/screen lock when enabled) immediately invokes `vaultcore.Lock()`, zeroes the User Key and org keys, wipes decrypted signals (`ciphers`, `folders`, `collections`, `selectedCipher`), stops the TOTP ticker, and releases Secure Event Input.
+- Locking revokes pending actions, ends the vault session, zeroes active user and organization keys, drops decrypted items, clears UI signals and stops TOTP. The desktop releases Secure Event Input.
 
 ---
 
@@ -75,19 +75,22 @@ GoVault runs as a desktop app with an optional menu bar icon (`desktop.SetShutdo
 - `RouteVault` (default 3-pane split):
   - `DetailEmpty` (no item selected)
   - `DetailView` (read-only item view + copy/reveal/live TOTP)
-  - `DetailEdit` (create new or edit existing cipher; dirty-state guard on switch/close)
+  - `DetailEdit` (create or edit; dirty-state guard on switch/close)
+  - Bulk actions (two or more items selected)
 - `RouteGenerator` (standalone Password / Passphrase generator with quick copy)
-- `RouteSettings` (Account, Security, Privacy, Clipboard, Menu Bar & Startup, About)
+- `RouteSettings` (including account switching, security and backups)
+- `RouteHealth` and `RouteImport` (local health reports and import review)
 
 **Sync status orthogonal signal** (`SyncState`):
 - `SyncIdle` (shows `Last synced: 2m ago`)
 - `SyncInProgress` (subtle spinner in sidebar footer)
 - `SyncOffline` (subtle amber pill: `Offline — showing cached vault`; read/copy/TOTP still work normally; writes disabled with clear tooltip)
-- `SyncAuthExpired` (refresh token failed -> banner prompting re-login without erasing cached offline vault)
+- `SyncAuthExpired` (sign in again without erasing the offline copy)
+- `SyncPending` (concurrent changes made the fetched snapshot stale; retry once automatically if the same session is still unlocked)
 
 ---
 
-### 3. Screen Wireframes (Desktop MVP)
+### 3. Desktop wireframes
 
 #### Screen A: Login View (`StatusLoggedOut`)
 Centered card (`420px` wide) inside Main Window:
@@ -119,6 +122,7 @@ Centered card (`420px` wide) inside Main Window:
 ```
 - **Server**: a full-width popup above the fields chooses bitwarden.com (US), bitwarden.eu (EU) or Self-hosted. The cloud choices sign in to `https://vault.bitwarden.com` or `https://vault.bitwarden.eu`, whose API and identity services resolve to Bitwarden's region hosts as gv's do; Self-hosted shows the Server URL field. Signing in again to the account this device's vault belongs to keeps its server and disables the choice.
 - Pressing `Enter` in Master Password submits; button shows spinner + disabled state during KDF + login (`Argon2id` may take 200–600 ms).
+- **Browser SSO**: GoVault opens the web vault, waits for the localhost callback and exchanges the code with PKCE. The sign-in can require two-step verification. A successful SSO sign-in saves a locked vault; the master password is still required to decrypt it.
 - **Two-step verification step**: if the server answers with a 2FA challenge, the same card switches to a verification step: a method selector when the account offers more than one of Authenticator App, Email and YubiKey (segmented buttons while they fit the card in the current language, measured with `MeasureText`, otherwise a full-width popup), Send/Resend Code for email, a monospace code field (`Enter` verifies; for YubiKey a masked field the key types its OTP and `Enter` into), a "Remember this device" checkbox, Verify, and Back to Sign In. A wrong code shows an inline error; unsupported-only providers show a message naming them.
 - **New device verification step**: if Bitwarden answers a password login with `device_error` / "new device verification required" (an account without two-step login, on a device the server does not know), the card shows "Verify your identity" with "Enter the code sent to <email>", a monospace code field (`Enter` verifies), Resend Code (`POST /api/accounts/resend-new-device-otp` with this device's `Device-Identifier`), Verify, and Back to Sign In. Verify repeats the password login with `newDeviceOtp`; a wrong or expired code clears the field and shows an inline error. The server emails the first code with its refusal, so there is no Send Code.
 
@@ -149,8 +153,7 @@ Centered card (`420px` wide) inside Main Window:
 |                                                                  |
 +------------------------------------------------------------------+
 ```
-- Optional setting: `Auto-prompt Touch ID when window opens` (default `true` when Touch ID is enabled).
-- If Touch ID is cancelled or fails, focus immediately lands in the Master Password input with zero modal friction.
+- The example shows Touch ID. Biometrics can prompt automatically. If authentication is cancelled or fails, the master password or an enrolled app password remains available.
 
 #### Screen C: Main Window — 3-Pane Vault Workspace (`StatusUnlocked`, `RouteVault`)
 Default window size `980 x 640`, minimum `780 x 500`.
@@ -188,10 +191,11 @@ Default window size `980 x 640`, minimum `780 x 500`.
 ```
 
 - **Panes**: the sidebar and list widths are draggable and persist. Rows and the detail header show the site icon from the Vaultwarden icon service when "Show website icons" is on, falling back to the monogram badge.
-- **Collections**: shown only when the vault has collections; selecting one filters the list. Shared items show organization and collection pills; read-only items cannot be edited or trashed, and hidden passwords cannot be revealed or copied. Search stays global across personal and organization items.
+- **Attachments**: the item detail supports encrypted upload, download and deletion. Downloads use private files.
+- **Collections**: shown only when the vault has collections; selecting one filters the list. Shared items show organization and collection pills; read-only items cannot be edited or trashed, and hidden passwords cannot be revealed or copied. Search stays in the selected section unless widened to all items.
 - **Search** matches names, subtitles, websites, notes, custom field names and values, card fields, identity fields and SSH key fingerprints. For bank accounts, driver’s licenses and passports, it searches bank and holder names, account type, issuers, license class and nationality, not account or document numbers, banking codes or PINs. It never matches passwords, TOTP secrets, SSH private keys or passkeys, and an organization item whose passwords the user may not view (itself or through its collections) does not match the values of its hidden fields.
 - **Sort**: a control above the list orders every view and search by name (A–Z, the default, which keeps the best search matches first; or Z–A) or by modification date (newest or oldest first), remembered in settings.
-- **Multi-select** (design: [multi-select.md](design/multi-select.md)): the list is a `base.List` with one `base.Selection`. Cmd/Ctrl-click toggles, Shift-click and Shift-arrows take a range, Cmd/Ctrl-A selects every row of the view, Esc clears a selection of several, and Delete or Backspace with the list focused asks to move the selection to Trash (nothing in Trash). Two or more selected items show "N items selected" in the detail pane with Move to Folder…, Archive/Unarchive N items and Move to Trash…, or in Trash Restore N items and Delete Permanently…; the context menu of a selected row offers the same. Read-only items are skipped where an action needs edit rights, and the confirmation says how many. Move to Folder is one `PUT /api/ciphers/move` and a sync; the other actions run the per-item calls (Delete Permanently through Empty Trash's checks). Afterwards the selection clears and one message says what was done and what could not be. Offline the selection can be inspected, not changed. Dragging a selected row carries the selection; any other row travels alone. Only the highlighted sidebar folder (including No Folder) accepts a drop, and only when an item would move. The drop uses the same move and result message as the picker. Escape, scrolling, a vault refresh, window focus loss, locking or starting an edit cancels the drag. Vertical touch swipes scroll the list. In Trash, offline or while editing, a drag moves nothing.
+- **Multi-select** (design: [multi-select.md](design/multi-select.md)): the list is a `base.List` with one `base.Selection`. Cmd/Ctrl-click toggles, Shift-click and Shift-arrows take a range, Cmd/Ctrl-A selects every row of the view, Esc clears a selection of several, and Delete or Backspace with the list focused asks to move the selection to Trash (nothing in Trash). Two or more selected items show "N items selected" in the detail pane with Move to Folder…, Archive/Unarchive N items and Move to Trash…, or in Trash Restore N items and Delete Permanently…; the context menu of a selected row offers the same. Read-only items are skipped where an action needs edit rights, and the confirmation says how many. Move to Folder batches up to 500 IDs per `PUT /api/ciphers/move` and then syncs; the other actions run the per-item calls (Delete Permanently through Empty Trash's checks). Afterwards the selection clears and one message says what was done and what could not be. Offline the selection can be inspected, not changed. Dragging a selected row carries the selection; any other row travels alone. Only the highlighted sidebar folder (including No Folder) accepts a drop, and only when an item would move. The drop uses the same move and result message as the picker. Escape, scrolling, a vault refresh, window focus loss, locking or starting an edit cancels the drag. Vertical touch swipes scroll the list. In Trash, offline or while editing, a drag moves nothing.
 - **Middle list (`base.List`)** is backed by `core.NewCollection` and the list selection: selecting another item updates only the two affected rows.
 - **Trash view**: replaces `[ Edit ]` / `[ Move to Trash ]` with `[ Restore ]` and `[ Delete Permanently ]` (latter gated by `cx.ShowAlert` with `core.AlertDestructive`).
 - **TOTP row**: only appears if `cipher.Login.TOTP != ""`; mounts a visibility-aware 1-second ticker that stops immediately when switching to an item without TOTP, hiding the window, or locking the vault.
@@ -233,7 +237,7 @@ Default window size `980 x 640`, minimum `780 x 500`.
 Single scrollable column inside the main content area:
 1. **General**: `Language`: `System default` or one of the languages GoVault offers, each named in itself. The choice applies at once, menus and tray included, and is kept for later launches.
 2. **Account**: server, email, KDF summary, last sync, `[ Sync Now ]`, `[ Log Out ]`.
-3. **Security**: Touch ID unlock and auto-prompt (macOS), auto-lock timeout (`1 min`, `5 min`, `15 min` default, `1 hour`, `Never`), `Lock on sleep or screen lock` (macOS, on by default).
+3. **Security**: Local app password or PIN, biometric unlock and auto-prompt where available, auto-lock timeout (15 minutes by default), and macOS sleep/screen lock (on by default).
 4. **Privacy**: `Show website icons` (on by default) and `[ Clear Icon Cache ]`.
 5. **Clipboard**: clear-after timeout (`15s`, `30s` default, `60s`, `Never`) and concealed clipboard status.
 6. **Menu Bar & Startup**: show menu bar icon, launch at login, hide Dock icon (macOS).
@@ -245,6 +249,7 @@ Single scrollable column inside the main content area:
 - `---`
 - `Sync Now` (disabled if locked/offline)
 - `Lock Now` (only when unlocked)
+- `Account` (when account switching is available)
 - `---`
 - `Quit GoVault`
 
@@ -252,7 +257,7 @@ Single scrollable column inside the main content area:
 
 ### 4. NSGo Reactive Signal Graph & Threading Model
 
-All shared app state lives in `AppModel` created once inside `App(app *core.Scope)` (simplified):
+`NewDesktopShell` creates one `AppModel` per app scope. `ui/model.go` owns the signals and initialization. `model_auth.go` handles sign-in, `model_unlock.go` owns locking and reprompts, `model_data.go` refreshes the vault, and `model_draft.go` manages editing. Selected signals:
 
 ```go
 type AppModel struct {
@@ -263,7 +268,7 @@ type AppModel struct {
 	LockState *core.Signal[state.LockStatus]
 	SyncState *core.Signal[SyncStatus]
 	LastSync  *core.Signal[time.Time]
-	Route     *core.Signal[MainRoute] // RouteVault | RouteGenerator | RouteSettings
+	Route     *core.Signal[MainRoute] // Vault, Generator, Settings, Health or Import
 
 	// Vault navigation & virtualized list
 	SidebarFilter *core.Signal[state.SearchFilter]
@@ -271,7 +276,8 @@ type AppModel struct {
 	Folders       *core.Signal[[]state.Folder]
 	Collections   *core.Signal[[]state.Collection]
 	FilteredItems *core.Collection[string, state.CipherSummary] // Keyed by cipher ID
-	SelectedID    *core.Selector[string]                        // O(1) selection updates
+	ListSelection *base.Selection                               // One or more rows
+	SelectedID    *core.Signal[string]                         // Single open item
 	ActiveCipher  *core.Signal[*state.Cipher]                   // Full decrypted detail
 	EditMode      *core.Signal[bool]
 
@@ -288,15 +294,15 @@ type AppModel struct {
 
 **Concurrency & Resource Guarantees**:
 1. **No blocking on engine goroutine**: `Login`, `UnlockWithPassword`, `SyncNow`, `SaveCipher`, and `cx.Secrets().Get/Set` run in spawned goroutines and post results back with `cx.Post(...)`.
-2. **Search responsiveness**: Typing in `SearchQuery` calls `Core.Search(query, filter)` synchronously if `< 5,000` items (takes `< 1 ms` in memory) and diffs into `FilteredItems` (`core.Collection`).
-3. **TOTP ticker gating**: A single `totpController` watches `MainWin visible && ActiveCipher has TOTP`. Only while that predicate is `true` does a 1-second `time.Ticker` run; closing the window, switching to a non-TOTP cipher, or locking stops it.
+2. **Search and counts**: The filtered list uses `Core.Search` and updates the keyed `FilteredItems` collection. Sidebar counts and Vault Health share one `AllCiphers()` snapshot; items in Trash are counted there even if they also have an archive date.
+3. **TOTP ticker gating**: A single `TOTPController` watches `MainWin visible && ActiveCipher has TOTP`. Only while that predicate is `true` does a 1-second `time.Ticker` run; closing the window, switching to a non-TOTP cipher, or locking stops it.
 4. **Idle lock timer**: Reset on user input/window focus/vault actions; runs a single `time.AfterFunc` (zero periodic polling).
 
 ---
 
 ### 5. Keyboard Shortcuts Matrix
 
-| Shortcut (macOS / Linux) | Context | Action |
+| Shortcut (macOS / Windows and Linux) | Context | Action |
 | --- | --- | --- |
 | `Cmd+F` / `Ctrl+F` | Main Window | Focus search input |
 | `Cmd+N` / `Ctrl+N` | Main Window (Unlocked) | Create new cipher |
@@ -317,7 +323,7 @@ type AppModel struct {
 
 - **Offline unlock**: If the server is unreachable on startup/unlock, `UnlockWithPassword` or Touch ID decrypts the local `vault_<id>.enc.json` snapshot immediately and sets `SyncState = SyncOffline`. Full read/search/copy/TOTP remains available.
 - **Stale revision conflict (`409` / revision mismatch on save)**: Show `cx.ShowAlert` explaining the item changed on another device, offering `Reload Latest` or `Cancel`.
-- **Dirty edit guard**: Switching ciphers, locking, or closing the window with unsaved edits prompts `Discard unsaved changes?` via `cx.ShowAlert` (except forced idle lock / `LogOut` push, which prioritizes security and locks immediately).
+- **Dirty edit guard**: Switching items or closing the window with unsaved edits prompts for confirmation. Locking clears drafts immediately, without waiting for a dialog.
 - **Empty states**: Clean empty states for empty vault, zero search results, and empty Trash.
 - **Reprompt flag (`cipher.reprompt == 1`)**: Before revealing or copying password/TOTP on an item marked with master-password reprompt, gate with Touch ID (if enabled) or a master-password verification dialog.
 
@@ -333,6 +339,6 @@ type AppModel struct {
 
 ## Related Documents
 
-- [Architecture & MVP Design](architecture.md)
+- [Architecture](architecture.md)
 - [`vaultcore` Interface, Protocol, and Test Vector Specification](vaultcore-spec.md)
 - [Official Bitwarden Desktop Client, Vaultwarden Protocol, and NSGo Research](research/official-client-and-protocol.md)

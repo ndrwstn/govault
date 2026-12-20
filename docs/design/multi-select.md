@@ -1,5 +1,7 @@
 # Multi-select and bulk actions for GoVault 0.6.0
 
+**Status:** Historical design for v0.6.0 (2026-11-23). Multi-select shipped; the proposals below are not a description of every current behavior. In particular, bulk actions clear the selection and show a summary. See [the current UI](../ui-and-state-machine.md) and `cmd/govault/ui/selection.go`.
+
 Select items directly in the middle pane. One selected item opens its detail. Two or more replace that detail with a count and actions for the selection. The same list serves All Items, categories, folders, organizations, collections, search results, Archive and Trash.
 
 ## Using the list

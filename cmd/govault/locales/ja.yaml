@@ -426,7 +426,6 @@ trashSomeNotDeleted: "一部のアイテムを削除できませんでした：{
 passkeysNotCopied: パスキーはコピーされません
 passkeysNotCopiedDetail: 複製にはログイン情報のみ含まれ、パスキーは含まれません。
 cloneName: "{name}（コピー）"
-newFolderTitle: 新規フォルダー
 renameFolderTitle: フォルダー名を変更
 folderName: フォルダー名
 folderNameRequired: フォルダー名を入力してください。
@@ -438,7 +437,6 @@ folderDeleted: フォルダーを削除しました
 
 # Sync
 
-sessionExpiredToast: セッション期限切れ
 sessionExpiredToastDetail: 同期を再開するには再ログインしてください。
 offlineToastDetail: キャッシュ済みの保管庫を表示しています。
 syncFailed: 同期に失敗しました
@@ -499,7 +497,6 @@ passkeyStored: このアイテムに保存済み
 
 attachments: 添付ファイル
 attachFile: ファイルを添付
-attachFileTitle: ファイルを添付
 attachButton: 添付
 downloadFile: "{file} をダウンロード"
 deleteFile: "{file} を削除"
@@ -645,20 +642,10 @@ importAlreadyIn: "{destination}に既存"
 importUnsupported: GoVault はこの種類のアイテムをまだ保存できないためスキップされました。
 importAmbiguous: 保管庫に同じ名前のアイテムが複数あるため一致させられません。新しいアイテムとして追加するには「新規作成」を選んでください。
 importArchivedNoPremium: バックアップではアーカイブ済みですが、アーカイブ機能にはプレミアムプランが必要なため通常の保管庫に作成されます。
-diffName: 名前
-diffNotes: メモ
 diffFolder: フォルダー
 diffFavorite: お気に入り
 diffReprompt: パスワード再要求
 diffUsername: ユーザー名
-diffPassword: パスワード
-diffTOTP: 認証コード
-diffWebsites: ウェブサイト
-diffPasskey: パスキー
-diffCard: カード
-diffIdentity: ID
-diffSSHKey: SSH キー
-diffCustomFields: カスタムフィールド
 
 # Settings
 
@@ -790,7 +777,6 @@ errorOffline: サーバーに接続できません。接続とサーバー URL �
 errorRedirect: サーバーが別のアドレスにリダイレクトしました。GoVault はリダイレクトを追従しません。
 errorNotFound: サーバー上でこのアイテムが見つかりませんでした。同期してからやり直してください。
 errorRevisionConflict: このアイテムは別のデバイスで変更されました。同期してからやり直してください。
-errorAttachmentTooLarge: 添付ファイルの上限は 100 MiB です。
 errorArchiveUnsupported: このサーバーはアーカイブに対応していません。Vaultwarden 1.36 以降が必要です。
 errorPremiumRequired: アーカイブにはプレミアムプランが必要です。
 errorAccountIDUnknown: サーバーでアカウント ID を確認できませんでした。同期してからやり直してください。
@@ -806,7 +792,6 @@ errorAttachmentNotFound: この添付ファイルはアイテムにもう存在�
 errorHiddenByOrganization: 組織によってこのアイテムのシークレットが非表示になっています。
 errorUnsupportedUpload: サーバーが GoVault 未対応の添付ファイルアップロード方式を要求しました。
 errorServerMismatch: 保存されたログイン情報は、この保管庫コピーとは異なるサーバーのものです。再ログインしてください。
-errorSignInRequired: 同期するには再ログインしてください。それまではオフラインで保管庫を利用できます。
 errorDifferentAccount: このログインはこのデバイス上の保管庫とは別のアカウントです。別のアカウントを使うには先にログアウトしてください。
 errorSSOMasterPasswordRequired: この SSO アカウントにはまだマスターパスワードが設定されていません。先にウェブ保管庫で設定してください。
 errorSSOForcePasswordReset: 所属組織によりマスターパスワードのリセットが必要です。先にウェブ保管庫でリセットしてください。
@@ -876,6 +861,8 @@ weakPassword: 弱いパスワード
 # NSGo catalogs
 
 github.com/nsgo-dev/nsgo/desktop/locales:
+  cancel: "キャンセル"
+  ok: "OK"
   edit: 編集
   window: ウインドウ
   about: について
@@ -937,6 +924,10 @@ github.com/nsgo-dev/nsgo/desktop/locales:
   spokenSeparator: "、"
 
 github.com/nsgo-dev/nsgo/updater/locales:
+  updateReadyMessage: "{app} の新しいビルドの準備ができました。使用するには再起動してください。"
+  updateDevelopment: "これは開発ビルドのため、自動アップデートは行われません。"
+  updateChannel: "このビルドは配布チャネル経由でアップデートされるため、アプリ内からはアップデートできません。"
+  updateStore: "このアプリは {store} によってインストールされ、アップデートも管理されています。"
   updateAvailable: "{app} の新しいバージョンが利用可能です"
   updateAvailableMessage: "{app} {version} が利用可能です。現在のバージョンは {current} です。"
   update: アップデート

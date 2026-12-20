@@ -111,7 +111,6 @@ func (m *AppModel) CloneActive(cx *core.Scope) {
 		}
 		draft := draftFromCipher(&src)
 		draft.IsNew = true
-		draft.Revision = nil
 		m.openDraft(draft)
 		m.EditDirty.Set(true)
 		m.EditError.Set("")

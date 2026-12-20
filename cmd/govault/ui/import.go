@@ -432,9 +432,9 @@ func importActionLabel(cx *core.Scope, e *export.Entry, a export.Action) string 
 func diffFieldName(cx *core.Scope, f export.DiffField) string {
 	switch f {
 	case export.FieldName:
-		return locales.DiffName(cx)
+		return locales.Name(cx)
 	case export.FieldNotes:
-		return locales.DiffNotes(cx)
+		return locales.Notes(cx)
 	case export.FieldFolder:
 		return locales.DiffFolder(cx)
 	case export.FieldFavorite:
@@ -444,21 +444,21 @@ func diffFieldName(cx *core.Scope, f export.DiffField) string {
 	case export.FieldUsername:
 		return locales.DiffUsername(cx)
 	case export.FieldPassword:
-		return locales.DiffPassword(cx)
+		return locales.Password(cx)
 	case export.FieldTOTP:
-		return locales.DiffTOTP(cx)
+		return locales.VerificationCode(cx)
 	case export.FieldWebsites:
-		return locales.DiffWebsites(cx)
+		return locales.Websites(cx)
 	case export.FieldPasskey:
-		return locales.DiffPasskey(cx)
+		return locales.Passkey(cx)
 	case export.FieldCard:
-		return locales.DiffCard(cx)
+		return locales.TypeCard(cx)
 	case export.FieldIdentity:
-		return locales.DiffIdentity(cx)
+		return locales.TypeIdentity(cx)
 	case export.FieldSSHKey:
-		return locales.DiffSSHKey(cx)
+		return locales.TypeSSHKey(cx)
 	case export.FieldCustomFields:
-		return locales.DiffCustomFields(cx)
+		return locales.CustomFields(cx)
 	}
 	return recordFieldLabel(cx, string(f))
 }

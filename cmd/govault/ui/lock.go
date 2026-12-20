@@ -115,7 +115,7 @@ func lockCredentialForm(cx *core.Scope, m *AppModel) core.Node {
 		submit = m.unlockWithLocalCredential
 	}
 	passwordInput := func(trailing ...core.Node) core.Node {
-		return passwordField(cx, base.Input{
+		return m.passwordField(cx, base.Input{
 			TestID:        "lock-password",
 			Ref:           &m.LockPasswordRef,
 			Label:         label,

@@ -185,7 +185,7 @@ func (m *AppModel) AttachFile(cx *core.Scope, c *state.Cipher) {
 	}
 	m.ResetIdleTimer()
 	cipherID := c.ID
-	cx.PickFiles(core.PickFilesOptions{Title: locales.AttachFileTitle(cx), Button: locales.AttachButton(cx)}, func(files []core.File, err error) {
+	cx.PickFiles(core.PickFilesOptions{Title: locales.AttachFile(cx), Button: locales.AttachButton(cx)}, func(files []core.File, err error) {
 		if err != nil {
 			m.ShowToast(ui.ToastError, locales.CouldNotOpenFile(cx), m.errorText(err))
 			return
