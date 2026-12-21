@@ -209,6 +209,23 @@ categories: 카테고리
 folders: 폴더
 newFolder: 새 폴더
 collections: 컬렉션
+assignCollection: "컬렉션에 할당"
+owner: "소유자"
+personalOwner: "개인"
+moveToOrg: "조직으로 이동"
+transferItem: "“{name}” 항목을 {organization} → {collection}(으)로 영구 이전할까요?"
+transferCounts: "{organization} → {collection}\n영구 이전할 개인 항목: {personal, number, integer}개\n추가할 조직 항목: {existing, number, integer}개\n건너뛸 항목: {skipped, number, integer}개"
+transferDisclosure: "컬렉션 구성원이 비밀번호, 비밀번호 기록, 사용자 지정 필드, 패스키 및 첨부 파일에 접근할 수 있게 될 수 있습니다. 이전한 항목은 개인 보관함으로 다시 옮길 수 없습니다."
+transferHidden: "이동 후에는 이 컬렉션의 비밀번호와 기타 기밀 정보가 나에게도 숨겨질 수 있습니다."
+transferReprompt: "항목을 이전하려면 마스터 비밀번호를 입력하세요."
+collectionsUpdated: "업데이트한 항목: {count, number, integer}개"
+collectionPartial: "항목은 저장되었지만 컬렉션은 업데이트되지 않았습니다"
+errorLastCollection: "쓰기 가능한 컬렉션을 하나 이상 선택하세요."
+errorReadOnlyCollection: "이 컬렉션은 읽기 전용입니다."
+errorCollectionMissing: "이 컬렉션은 더 이상 사용할 수 없습니다. 동기화 후 다시 시도하세요."
+errorOwnerChange: "이 방법으로는 소유자를 변경할 수 없습니다."
+errorShareKeys: "항목 또는 첨부 파일에 별도의 암호화 키가 없어 첨부 파일과 함께 이전할 수 없습니다."
+errorCollectionChanged: "항목 또는 소속 컬렉션이 변경되었습니다. 동기화 후 다시 시도하세요."
 tools: 도구
 generator: 생성기
 vaultHealth: 보관함 상태

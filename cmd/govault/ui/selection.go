@@ -101,6 +101,11 @@ func (m *AppModel) pruneSelection() {
 		return
 	}
 	ids := m.SelectedIDs()
+	// A membership write may remove the open item from the current filter
+	// before its completion callback. RefreshVaultData still checks access.
+	if len(ids) == 1 && ids[0] == m.collectionDetailID {
+		return
+	}
 	var keep []string
 	for _, id := range ids {
 		if _, shown := m.FilteredItems.Get(id); shown {
@@ -383,26 +388,32 @@ const (
 	bulkUnarchived
 	bulkDeleted
 	bulkMoved
+	bulkCollections
 )
 
-// dispatch runs work in the session, then clears the selection, refreshes
-// the vault and shows one result.
+// dispatch runs work in the session, refreshes the vault and shows one result.
 func (m *AppModel) dispatch(work func(context.Context) bulkOutcome, kind bulkResult) {
 	ctx, cancel, err := m.Core.SessionContext(context.Background())
 	if err != nil {
 		return
 	}
 	gen := m.LockGeneration()
+	if kind == bulkCollections {
+		m.collectionDetailID = m.SelectedID.Get()
+	}
 	m.BulkBusy.Set(true)
 	go func() {
 		defer cancel()
 		out := work(ctx)
 		m.Scope.Post(func() {
 			m.BulkBusy.Set(false)
+			defer func() { m.collectionDetailID = "" }()
 			if !m.StillUnlocked(gen) {
 				return
 			}
-			m.ClearSelection()
+			if kind != bulkCollections {
+				m.ClearSelection()
+			}
 			m.RefreshVaultData()
 			m.showBulkResult(kind, out)
 		})
@@ -423,6 +434,8 @@ func (m *AppModel) showBulkResult(kind bulkResult, out bulkOutcome) {
 		done = locales.BulkUnarchivedCount(cx, out.done)
 	case bulkDeleted:
 		done = locales.BulkDeletedCount(cx, out.done)
+	case bulkCollections:
+		done = locales.CollectionsUpdated(cx, out.done)
 	case bulkMoved:
 		done = locales.BulkMovedCount(cx, out.done)
 	}
@@ -464,6 +477,9 @@ func selectionMenu(cx *core.Scope, m *AppModel, at core.Point) {
 			desktop.MenuItem{Separator: true},
 			desktop.MenuItem{Label: locales.MoveToTrashMenu(cx), Disabled: off || len(b.trashable) == 0, OnSelect: m.ConfirmTrashSelection},
 		)
+	}
+	if len(b.movable) > 0 {
+		items = m.collectionSubmenu(cx, items, b.all)
 	}
 	desktop.PopupMenu(cx, items, at, nil)
 }

@@ -323,6 +323,12 @@ func (c EncryptedCipher) MarshalJSON() ([]byte, error) {
 	return marshalWithExtra(alias(c), c.Extra)
 }
 
+type AttachmentPayload struct {
+	FileName              string     `json:"fileName"`
+	Key                   string     `json:"key"`
+	LastKnownRevisionDate *time.Time `json:"lastKnownRevisionDate,omitempty"`
+}
+
 type CipherPayload struct {
 	Type           CipherType `json:"type"`
 	FolderID       *string    `json:"folderId"`
@@ -340,19 +346,21 @@ type CipherPayload struct {
 	LastKnownRevisionDate *time.Time `json:"lastKnownRevisionDate,omitempty"`
 	// ArchivedDate is always sent: Vaultwarden and Bitwarden unarchive an
 	// item whose update omits it.
-	ArchivedDate    *time.Time                 `json:"archivedDate"`
-	Login           *EncryptedLogin            `json:"login,omitempty"`
-	SecureNote      *EncryptedSecureNote       `json:"secureNote,omitempty"`
-	Card            *EncryptedCard             `json:"card,omitempty"`
-	Identity        *EncryptedIdentity         `json:"identity,omitempty"`
-	SSHKey          *EncryptedSSHKey           `json:"sshKey,omitempty"`
-	BankAccount     *EncryptedBankAccount      `json:"bankAccount,omitempty"`
-	DriversLicense  *EncryptedDriversLicense   `json:"driversLicense,omitempty"`
-	Passport        *EncryptedPassport         `json:"passport,omitempty"`
-	Fields          []EncryptedField           `json:"fields,omitempty"`
-	PasswordHistory []EncryptedPasswordHistory `json:"passwordHistory,omitempty"`
-	CollectionIDs   []string                   `json:"collectionIds,omitempty"`
-	Extra           map[string]json.RawMessage `json:"-"`
+	ArchivedDate    *time.Time                   `json:"archivedDate"`
+	Login           *EncryptedLogin              `json:"login,omitempty"`
+	SecureNote      *EncryptedSecureNote         `json:"secureNote,omitempty"`
+	Card            *EncryptedCard               `json:"card,omitempty"`
+	Identity        *EncryptedIdentity           `json:"identity,omitempty"`
+	SSHKey          *EncryptedSSHKey             `json:"sshKey,omitempty"`
+	BankAccount     *EncryptedBankAccount        `json:"bankAccount,omitempty"`
+	DriversLicense  *EncryptedDriversLicense     `json:"driversLicense,omitempty"`
+	Passport        *EncryptedPassport           `json:"passport,omitempty"`
+	Fields          []EncryptedField             `json:"fields,omitempty"`
+	PasswordHistory []EncryptedPasswordHistory   `json:"passwordHistory,omitempty"`
+	Attachments     map[string]string            `json:"attachments,omitempty"`
+	Attachments2    map[string]AttachmentPayload `json:"attachments2,omitempty"`
+	CollectionIDs   []string                     `json:"collectionIds,omitempty"`
+	Extra           map[string]json.RawMessage   `json:"-"`
 }
 
 func (p *CipherPayload) UnmarshalJSON(data []byte) error {

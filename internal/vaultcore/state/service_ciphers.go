@@ -30,6 +30,9 @@ func (s *Service) SaveCipher(ctx context.Context, c *Cipher) (*Cipher, error) {
 		// archiving does; without it the item is created in the vault.
 		c.ArchivedDate = nil
 	}
+	if c.ID == "" && c.OrganizationID != nil && *c.OrganizationID != "" {
+		return o.writeOrganizationCipher(c, *c.OrganizationID, c.CollectionIDs)
+	}
 	if c.ID != "" {
 		existing, err := o.editableCipher(c.ID)
 		if err != nil && !errors.Is(err, ErrCipherNotFound) {
@@ -48,6 +51,9 @@ func (s *Service) SaveCipher(ctx context.Context, c *Cipher) (*Cipher, error) {
 		if err != nil {
 			return nil, err
 		}
+		if !sameOrg(c.OrganizationID, cur.OrganizationID) || (existing != nil && !sameOrg(existing.OrganizationID, cur.OrganizationID)) {
+			return nil, ErrOwnerChange
+		}
 		if c.Type != cur.Type {
 			return nil, ErrInvalidCipherBody
 		}
@@ -58,12 +64,7 @@ func (s *Service) SaveCipher(ctx context.Context, c *Cipher) (*Cipher, error) {
 		}
 		if existing != nil {
 			recordPasswordChange(existing, c, time.Now().UTC())
-			if c.OrganizationID == nil {
-				c.OrganizationID = cloneStringPtr(existing.OrganizationID)
-			}
-			if len(c.CollectionIDs) == 0 {
-				c.CollectionIDs = append([]string(nil), existing.CollectionIDs...)
-			}
+			c.CollectionIDs = existing.CollectionIDs
 		}
 	}
 	key, err := o.itemKey(c.OrganizationID)
@@ -83,10 +84,7 @@ func (s *Service) SaveCipher(ctx context.Context, c *Cipher) (*Cipher, error) {
 	payload.EncryptedFor = &userID
 
 	encResp, err := withAuth(o, func(ctx context.Context, tok string) (*api.EncryptedCipher, error) {
-		switch {
-		case c.ID == "" && c.OrganizationID != nil && *c.OrganizationID != "":
-			return o.client.CreateOrganizationCipher(ctx, tok, payload, c.CollectionIDs)
-		case c.ID == "":
+		if c.ID == "" {
 			return o.client.CreateCipher(ctx, tok, payload)
 		}
 		return o.client.UpdateCipher(ctx, tok, c.ID, payload)
@@ -98,14 +96,10 @@ func (s *Service) SaveCipher(ctx context.Context, c *Cipher) (*Cipher, error) {
 	if encResp.Type != c.Type {
 		return nil, ErrInvalidCipherBody
 	}
-	respKey := key
 	if !sameOrg(encResp.OrganizationID, c.OrganizationID) {
-		if respKey, err = o.itemKey(encResp.OrganizationID); err != nil {
-			return nil, err
-		}
-		defer respKey.Zero()
+		return nil, ErrOwnerChange
 	}
-	decrypted, err := decryptCipher(encResp, respKey)
+	decrypted, err := decryptCipher(encResp, key)
 	if err != nil {
 		return nil, err
 	}
@@ -118,15 +112,19 @@ func (s *Service) SaveCipher(ctx context.Context, c *Cipher) (*Cipher, error) {
 // commitCipher publishes a server change in memory and in the encrypted
 // snapshot. A LocalCopyError also carries the committed item.
 func (o *op) commitCipher(decrypted *Cipher, enc *api.EncryptedCipher, policy snapshotPolicy) (*Cipher, error) {
-	o.s.noteArchiveEvidence(enc)
 	// The copies are taken before decrypted is published: once it is in
 	// s.ciphers, other operations change it under s.mu.
 	out := cloneCipher(decrypted)
 	stored := *enc
-	if len(stored.CollectionIDs) == 0 {
+	if stored.CollectionIDs == nil {
 		stored.CollectionIDs = append([]string(nil), decrypted.CollectionIDs...)
 	}
-	err := o.updateSnapshot(policy, replaceSnapshotCipher(&stored), func() { o.s.ciphers[decrypted.ID] = decrypted })
+	err := o.updateSnapshot(policy, replaceSnapshotCipher(&stored), func() {
+		o.s.ciphers[decrypted.ID] = decrypted
+		if enc.ReportsArchive() {
+			o.s.archiveKnown, o.s.archiveAbsent = true, false
+		}
+	})
 	if errors.Is(err, ErrLocked) {
 		if policy == mergeLatest {
 			return nil, ErrLocked
@@ -134,7 +132,7 @@ func (o *op) commitCipher(decrypted *Cipher, enc *api.EncryptedCipher, policy sn
 		return nil, err
 	}
 	if policy == requireUnchanged && errors.Is(err, errSnapshotMoved) {
-		return nil, err
+		return out, err
 	}
 	o.s.notifyUpdated()
 	if lc := (*LocalCopyError)(nil); errors.As(err, &lc) {
@@ -258,13 +256,13 @@ func (s *Service) HardDeleteCipher(ctx context.Context, id string) error {
 		return err
 	}
 
-	err = o.removeCipher(id)
+	err = o.removeCipher(id, mergeLatest)
 	s.notifyUpdated()
 	return err
 }
 
-func (o *op) removeCipher(id string) error {
-	return o.updateSnapshot(mergeLatest, func(resp *api.SyncResponse) {
+func (o *op) removeCipher(id string, policy snapshotPolicy) error {
+	return o.updateSnapshot(policy, func(resp *api.SyncResponse) {
 		resp.Ciphers = slices.DeleteFunc(resp.Ciphers, func(c api.EncryptedCipher) bool { return c.ID == id })
 	}, func() { delete(o.s.ciphers, id) })
 }
@@ -332,7 +330,7 @@ func (s *Service) EmptyTrash(ctx context.Context, sel TrashSelection) (TrashResu
 			continue
 		}
 		res.Deleted++
-		if err := o.removeCipher(item.ID); err != nil {
+		if err := o.removeCipher(item.ID, mergeLatest); err != nil {
 			errs = append(errs, err)
 		}
 	}

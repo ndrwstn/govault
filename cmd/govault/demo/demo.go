@@ -41,11 +41,14 @@ const demoOrgID = "o-northwind"
 var (
 	demoOrganizations = []state.Organization{{ID: demoOrgID, Name: "Northwind Labs", Type: 2, Enabled: true}}
 	demoCollections   = []state.Collection{
+		{ID: "col-engineering", OrganizationID: demoOrgID, Name: "Engineering"},
 		{ID: "col-finance", OrganizationID: demoOrgID, Name: "Finance", ReadOnly: true},
 		{ID: "col-infra", OrganizationID: demoOrgID, Name: "Infrastructure"},
+		{ID: "col-support", OrganizationID: demoOrgID, Name: "Support", HidePasswords: true},
 	}
 	demoShared = map[string][]string{
-		"c-cloudflare": {"col-infra"},
+		"c-cloudflare": {"col-infra", "col-engineering"},
+		"c-linear":     {"col-engineering"},
 		"c-stripe":     {"col-finance"},
 	}
 )
@@ -63,7 +66,7 @@ func NewService(status state.LockStatus) *Service {
 		if cols, ok := demoShared[c.ID]; ok {
 			org := demoOrgID
 			c.OrganizationID = &org
-			c.CollectionIDs = cols
+			c.CollectionIDs = slices.Clone(cols)
 		}
 		s.ciphers[c.ID] = c
 	}
@@ -307,6 +310,21 @@ func (s *Service) SaveCipher(_ context.Context, c *state.Cipher) (*state.Cipher,
 		return nil, state.ErrLocked
 	}
 	cp := *c
+	if cp.ID != "" {
+		old := s.ciphers[cp.ID]
+		if old == nil {
+			return nil, state.ErrCipherNotFound
+		}
+		if demoOwner(old) != demoOwner(c) {
+			return nil, state.ErrOwnerChange
+		}
+		cp.CollectionIDs = slices.Clone(old.CollectionIDs)
+	} else if org := demoOwner(c); org != "" {
+		if err := demoTargets(org, c.CollectionIDs); err != nil {
+			return nil, err
+		}
+		cp.CollectionIDs = slices.Clone(c.CollectionIDs)
+	}
 	now := time.Now()
 	if cp.ID == "" {
 		s.nextID++
@@ -316,6 +334,127 @@ func (s *Service) SaveCipher(_ context.Context, c *state.Cipher) (*state.Cipher,
 	cp.RevisionDate = &now
 	s.ciphers[cp.ID] = &cp
 	out := cp
+	return &out, nil
+}
+
+func demoOwner(c *state.Cipher) string {
+	if c.OrganizationID == nil {
+		return ""
+	}
+	return *c.OrganizationID
+}
+
+func demoCollection(id string) (state.Collection, bool) {
+	for _, col := range demoCollections {
+		if col.ID == id {
+			return col, true
+		}
+	}
+	return state.Collection{}, false
+}
+
+func demoDestination(org, id string) (state.Collection, error) {
+	col, ok := demoCollection(id)
+	if !ok || col.OrganizationID != org {
+		return state.Collection{}, state.ErrCollectionNotFound
+	}
+	if col.ReadOnly {
+		return state.Collection{}, state.ErrReadOnlyCollection
+	}
+	return col, nil
+}
+
+func (s *Service) CollectionDestination(org, id string) (state.Collection, error) {
+	if s.Status() != state.StatusUnlocked {
+		return state.Collection{}, state.ErrLocked
+	}
+	return demoDestination(org, id)
+}
+
+func demoTargets(org string, ids []string) error {
+	if len(ids) == 0 {
+		return state.ErrLastCollection
+	}
+	for _, id := range ids {
+		if _, err := demoDestination(org, id); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (s *Service) collectionSourceLocked(id string) error {
+	if s.status != state.StatusUnlocked {
+		return state.ErrLocked
+	}
+	c := s.ciphers[id]
+	if c == nil {
+		return state.ErrCipherNotFound
+	}
+	if c.DeletedDate != nil {
+		return state.ErrCipherInTrash
+	}
+	ro, hidden := state.EffectiveAccess(c, demoCollection)
+	if hidden {
+		return state.ErrHiddenByOrganization
+	}
+	if ro {
+		return state.ErrReadOnlyCipher
+	}
+	return nil
+}
+
+func (s *Service) CheckCollectionSource(id string) error {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.collectionSourceLocked(id)
+}
+
+func (s *Service) SetCipherCollections(ctx context.Context, id string, ids []string) (*state.Cipher, error) {
+	return s.changeCollections(ctx, id, "", ids)
+}
+
+func (s *Service) ShareCipher(ctx context.Context, id, org string, ids []string) (*state.Cipher, error) {
+	if org == "" {
+		return nil, state.ErrOrganizationKeyMissing
+	}
+	return s.changeCollections(ctx, id, org, ids)
+}
+
+func (s *Service) changeCollections(ctx context.Context, id, org string, ids []string) (*state.Cipher, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
+	if err := s.collectionSourceLocked(id); err != nil {
+		return nil, err
+	}
+	c := s.ciphers[id]
+	if org == "" {
+		org = demoOwner(c)
+		if org == "" {
+			return nil, state.ErrNotOrganizationItem
+		}
+	} else if demoOwner(c) != "" {
+		return nil, state.ErrOwnerChange
+	}
+	var links, kept []string
+	for _, old := range c.CollectionIDs {
+		if col, ok := demoCollection(old); !ok || col.ReadOnly {
+			kept = append(kept, old)
+		}
+	}
+	for _, link := range ids {
+		if !slices.Contains(kept, link) && !slices.Contains(links, link) {
+			links = append(links, link)
+		}
+	}
+	if err := demoTargets(org, links); err != nil {
+		return nil, err
+	}
+	c.OrganizationID, c.CollectionIDs = &org, append(links, kept...)
+	out := *c
 	return &out, nil
 }
 

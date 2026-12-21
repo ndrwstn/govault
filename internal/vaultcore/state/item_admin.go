@@ -48,59 +48,7 @@ func (s *Service) DeleteCipherPermanently(ctx context.Context, id string) error 
 	}); err != nil {
 		return err
 	}
-	err = o.removeCipher(id)
+	err = o.removeCipher(id, mergeLatest)
 	s.notifyUpdated()
 	return err
-}
-
-// SetCipherCollections sets the collections of an organization item. An
-// item whose passwords are hidden from the user cannot be changed.
-func (s *Service) SetCipherCollections(ctx context.Context, id string, collectionIDs []string) (*Cipher, error) {
-	o, err := s.beginOp(ctx)
-	if err != nil {
-		return nil, err
-	}
-	defer o.end()
-	s.mu.RLock()
-	c, ok := s.ciphers[id]
-	var org *string
-	hidden := false
-	if ok {
-		org = cloneStringPtr(c.OrganizationID)
-		hidden = s.effectiveHidePasswordLocked(c)
-	}
-	s.mu.RUnlock()
-	switch {
-	case !ok:
-		return nil, ErrCipherNotFound
-	case org == nil || *org == "":
-		return nil, ErrNotOrganizationItem
-	case hidden:
-		return nil, ErrHiddenByOrganization
-	}
-	enc, err := withAuth(o, func(ctx context.Context, tok string) (*api.EncryptedCipher, error) {
-		return o.client.UpdateCipherCollections(ctx, tok, id, collectionIDs)
-	})
-	if err != nil {
-		return nil, err
-	}
-	if enc == nil {
-		// The user can no longer see the item.
-		err := o.removeCipher(id)
-		s.notifyUpdated()
-		return nil, err
-	}
-	key, err := o.itemKey(enc.OrganizationID)
-	if err != nil {
-		return nil, err
-	}
-	defer key.Zero()
-	decrypted, err := decryptCipher(enc, key)
-	if err != nil {
-		return nil, err
-	}
-	if enc.CollectionIDs == nil {
-		decrypted.CollectionIDs = append([]string{}, collectionIDs...)
-	}
-	return o.commitCipher(decrypted, enc, mergeLatest)
 }

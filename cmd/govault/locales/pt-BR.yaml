@@ -209,6 +209,23 @@ categories: Categorias
 folders: Pastas
 newFolder: Nova pasta
 collections: Conjuntos
+assignCollection: "Atribuir a um conjunto"
+owner: "Proprietário"
+personalOwner: "Pessoal"
+moveToOrg: "Mover para a organização"
+transferItem: "Mover “{name}” permanentemente para {organization} → {collection}?"
+transferCounts: "{organization} → {collection}\nItens pessoais a transferir permanentemente: {personal, number, integer}\nItens da organização a adicionar: {existing, number, integer}\nItens a ignorar: {skipped, number, integer}"
+transferDisclosure: "Os membros do conjunto poderão ter acesso às senhas, ao histórico de senhas, aos campos personalizados, às chaves de acesso e aos anexos. Você não poderá mover os itens transferidos de volta para o cofre pessoal."
+transferHidden: "Após a transferência, este conjunto poderá ocultar de você as senhas e outros dados sigilosos."
+transferReprompt: "Digite sua senha mestra para fazer a transferência."
+collectionsUpdated: "Itens atualizados: {count, number, integer}"
+collectionPartial: "Item salvo, mas os conjuntos não foram atualizados"
+errorLastCollection: "Selecione pelo menos um conjunto com permissão de gravação."
+errorReadOnlyCollection: "Este conjunto é somente leitura."
+errorCollectionMissing: "Este conjunto não está mais disponível. Sincronize e tente novamente."
+errorOwnerChange: "Não é possível alterar o proprietário dessa forma."
+errorShareKeys: "O item ou um anexo não tem uma chave de criptografia própria. Não é possível transferir o item com os anexos."
+errorCollectionChanged: "O item ou seus conjuntos foram alterados. Sincronize e tente novamente."
 tools: Ferramentas
 generator: Gerador
 vaultHealth: Saúde do cofre

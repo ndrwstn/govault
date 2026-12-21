@@ -601,7 +601,15 @@ const (
 var ErrAttachmentTooLarge = errors.New("api: attachment exceeds the 100 MiB limit")
 
 func (c *Client) GetCipher(ctx context.Context, accessToken, cipherID string) (*EncryptedCipher, error) {
-	raw, err := c.do(ctx, http.MethodGet, "/api/ciphers/"+url.PathEscape(cipherID), "", accessToken, nil, nil)
+	return c.getCipher(ctx, accessToken, "/api/ciphers/"+url.PathEscape(cipherID))
+}
+
+func (c *Client) GetCipherDetails(ctx context.Context, accessToken, cipherID string) (*EncryptedCipher, error) {
+	return c.getCipher(ctx, accessToken, "/api/ciphers/"+url.PathEscape(cipherID)+"/details")
+}
+
+func (c *Client) getCipher(ctx context.Context, accessToken, path string) (*EncryptedCipher, error) {
+	raw, err := c.do(ctx, http.MethodGet, path, "", accessToken, nil, nil)
 	if err != nil {
 		return nil, err
 	}

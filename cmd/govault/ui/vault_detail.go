@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/nsgo-dev/nsgo/core"
+	"github.com/nsgo-dev/nsgo/desktop"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"github.com/nsgo-dev/nsgo/ui"
 	"github.com/txchen/govault/cmd/govault/locales"
@@ -685,6 +686,43 @@ func detailHeader(cx *core.Scope, m *AppModel, c *state.Cipher, isTrash bool, of
 				OnPress:  m.ToggleFavorite,
 			},
 			archiveButton(cx, m, c),
+			core.Show{
+				When: func() bool { return len(m.Organizations.Get()) > 0 },
+				Then: func(cx *core.Scope) core.Node {
+					ref := new(core.Ref)
+					return core.View{Ref: ref, Children: []core.Node{ui.IconButton{
+						TestID: "detail-collections", Icon: lucide.Library, Size: 28, IconSize: 16,
+						Tint:    func() core.Color { return themeColor(cx, "gv-fg2") },
+						Tooltip: func() string { return locales.Collections(cx) },
+						LabelFunc: func() string {
+							if ownerID(c) == "" {
+								return locales.AssignCollection(cx)
+							}
+							org := m.OrganizationName(c.OrganizationID)
+							if org == "" {
+								org = locales.AnOrganization(cx)
+							}
+							var names []string
+							for _, col := range m.cipherCollections(c) {
+								if col.Name != "" {
+									names = append(names, col.Name)
+								}
+							}
+							if len(names) > 0 {
+								org = locales.OrganizationCollections(cx, org, joinList(names))
+							}
+							return locales.Collections(cx) + " · " + org
+						},
+						Disabled: func() bool { return !m.writesAllowed() || !m.canEditItem(c) || len(m.Collections.Get()) == 0 },
+						OnPress: func() {
+							if b, ok := ref.Bounds(); ok && b.Size.Height > 0 {
+								at := core.Point{X: b.Origin.X, Y: b.Origin.Y + b.Size.Height}
+								desktop.PopupMenu(cx, m.collectionMenu(cx, []*state.Cipher{c}), at, nil)
+							}
+						},
+					}}}
+				},
+			},
 			ui.IconButton{
 				TestID:   "detail-clone",
 				Icon:     lucide.CopyPlus,

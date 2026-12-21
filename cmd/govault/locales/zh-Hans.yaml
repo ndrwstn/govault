@@ -209,6 +209,23 @@ categories: 类别
 folders: 文件夹
 newFolder: 新建文件夹
 collections: 集合
+assignCollection: "分配到集合"
+owner: "所有者"
+personalOwner: "个人"
+moveToOrg: "移至组织"
+transferItem: "将“{name}”永久移至 {organization} → {collection}？"
+transferCounts: "{organization} → {collection}\n永久转移的个人项目：{personal, number, integer}\n添加到集合的组织项目：{existing, number, integer}\n跳过的项目：{skipped, number, integer}"
+transferDisclosure: "集合成员可能会获得访问密码、密码历史记录、自定义字段、通行密钥和附件的权限。转移后，项目将无法移回你的个人密码库。"
+transferHidden: "移动后，此集合中的密码和其他机密信息可能对你隐藏。"
+transferReprompt: "请输入主密码以转移项目。"
+collectionsUpdated: "已更新的项目：{count, number, integer}"
+collectionPartial: "项目已保存，但集合未更新"
+errorLastCollection: "请至少选择一个可写集合。"
+errorReadOnlyCollection: "此集合为只读。"
+errorCollectionMissing: "此集合已不可用。请同步后重试。"
+errorOwnerChange: "无法通过此方式更改所有者。"
+errorShareKeys: "此项目或某个附件缺少独立的加密密钥，无法连同附件一起转移。"
+errorCollectionChanged: "项目或其所属集合已更改。请同步后重试。"
 tools: 工具
 generator: 生成器
 vaultHealth: 密码库健康

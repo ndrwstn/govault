@@ -48,8 +48,8 @@ var (
 	ErrSSOTrustedDeviceUnsupported = errors.New("state: SSO with Trusted Device Encryption is not supported yet")
 )
 
-// LocalCopyError reports a change the server accepted and GoVault now
-// shows, but could not write to the encrypted local copy. The change is
+// LocalCopyError reports a change the server accepted but GoVault could
+// not reconcile with the encrypted local copy. The change is
 // done: retrying it would repeat it (a second item, for a create). Sync
 // instead. Cipher is the committed item, for changes that have one.
 type LocalCopyError struct {

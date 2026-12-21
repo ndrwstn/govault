@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/nsgo-dev/nsgo/base"
@@ -11,6 +12,7 @@ import (
 	"github.com/txchen/govault/cmd/govault/locales"
 	"github.com/txchen/govault/internal/vaultcore/api"
 	"github.com/txchen/govault/internal/vaultcore/gen"
+	"github.com/txchen/govault/internal/vaultcore/state"
 )
 
 const editorFieldHeight core.Points = 28
@@ -136,6 +138,7 @@ func EditorPaneView(cx *core.Scope, m *AppModel) core.Node {
 											OnChange: func(v string) { m.MutateDraft(func(d *EditDraft) { d.FolderID = v }) },
 										}
 									})),
+									editorOwner(cx, m),
 									favoriteRow(m),
 									switchRow(locales.MasterPasswordReprompt(cx), "editor-reprompt", func(d *EditDraft) bool { return d.Reprompt }, func(d *EditDraft, v bool) { d.Reprompt = v }, m),
 								)
@@ -183,6 +186,80 @@ func EditorPaneView(cx *core.Scope, m *AppModel) core.Node {
 			},
 		},
 	}
+}
+
+func editorOwner(cx *core.Scope, m *AppModel) core.Node {
+	owner := core.NewMemo(cx, func() string {
+		if d := m.EditDraft.Get(); d != nil {
+			return d.OwnerID
+		}
+		return ""
+	})
+	return core.Dynamic(func(cx *core.Scope) core.Node {
+		d := m.EditDraft.GetUntracked()
+		if d == nil || len(m.Organizations.Get()) == 0 && owner.Get() == "" {
+			return nil
+		}
+		opts := []ui.Option[string]{{Label: locales.PersonalOwner(cx)}}
+		for _, org := range m.Organizations.Get() {
+			if slices.ContainsFunc(m.Collections.Get(), func(col state.Collection) bool {
+				return col.OrganizationID == org.ID && !col.ReadOnly
+			}) {
+				opts = append(opts, ui.Option[string]{Value: org.ID, Label: org.Name})
+			}
+		}
+		name := locales.PersonalOwner(cx)
+		if owner.Get() != "" {
+			name = m.OrganizationName(&d.OwnerID)
+			if name == "" {
+				name = locales.AnOrganization(cx)
+			}
+		}
+		var control core.Node = core.Text{TestID: "editor-owner-fixed", Class: "flex-1 text-[13px] text-gv-fg", Content: name}
+		if d.IsNew && len(opts) > 1 {
+			control = ui.Select[string]{
+				TestID: "editor-owner", Label: locales.Owner(cx), Disabled: m.EditBusy.Get,
+				Style:   core.Style{Width: core.Pct(100), MaxWidth: core.Pt(240)},
+				Options: opts, Value: owner.Get,
+				OnChange: func(id string) {
+					m.MutateDraft(func(d *EditDraft) {
+						if id != d.OwnerID {
+							d.OwnerID, d.CollectionIDs = id, nil
+						}
+					})
+				},
+			}
+		}
+		rows := []core.Node{formRow(locales.Owner(cx), control)}
+		if id := owner.Get(); id != "" {
+			var checks []core.Node
+			for _, col := range m.Collections.Get() {
+				if col.OrganizationID != id || col.ReadOnly {
+					continue
+				}
+				checks = append(checks, ui.Checkbox{
+					TestID: "editor-collection-" + col.ID, Text: col.Name, Disabled: m.EditBusy.Get,
+					Checked: func() bool {
+						d := m.EditDraft.Get()
+						return d != nil && slices.Contains(d.CollectionIDs, col.ID)
+					},
+					OnChange: func(on bool) {
+						m.MutateDraft(func(d *EditDraft) {
+							if on {
+								d.CollectionIDs = append(d.CollectionIDs, col.ID)
+							} else {
+								d.CollectionIDs = slices.DeleteFunc(d.CollectionIDs, func(id string) bool { return id == col.ID })
+							}
+						})
+					},
+				})
+			}
+			if len(checks) > 0 {
+				rows = append(rows, formRow(locales.Collections(cx), core.View{Class: "flex-1 gap-2", Children: checks}))
+			}
+		}
+		return core.View{Children: rows}
+	})
 }
 
 func formRow(label string, control core.Node) core.Node {

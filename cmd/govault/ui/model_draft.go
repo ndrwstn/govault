@@ -52,6 +52,8 @@ type EditDraft struct {
 	Type           api.CipherType
 	Name           string
 	FolderID       string
+	OwnerID        string
+	CollectionIDs  []string
 	Favorite       bool
 	Reprompt       bool
 	Notes          string
@@ -263,6 +265,25 @@ func (m *AppModel) SaveDraft(cx *core.Scope) {
 	}
 
 	cipher := cipherFromDraft(draft)
+	var update []string
+	if org := ownerID(cipher); org != "" {
+		orig := m.writableLinks(org, cipher.CollectionIDs)
+		links := m.writableLinks(org, draft.CollectionIDs)
+		if len(links) == 0 && (draft.IsNew || len(orig) > 0) {
+			m.EditError.Set(locales.ErrorLastCollection(m.Scope))
+			return
+		}
+		if draft.IsNew {
+			cipher.CollectionIDs = links
+		} else if !slices.Equal(links, orig) {
+			update = links
+		}
+	}
+	ctx, cancel, err := m.Core.SessionContext(context.Background())
+	if err != nil {
+		m.EditError.Set(m.errorText(err))
+		return
+	}
 	m.ReleaseSecureInput()
 	gen := m.LockGeneration()
 	session := draft.session
@@ -270,7 +291,8 @@ func (m *AppModel) SaveDraft(cx *core.Scope) {
 	m.EditError.Set("")
 
 	go func() {
-		saved, err := m.Core.SaveCipher(context.Background(), cipher)
+		defer cancel()
+		saved, err := m.Core.SaveCipher(ctx, cipher)
 		// The server has the item even when its local copy failed: finish
 		// the edit with the server item, so Save cannot create it twice.
 		var lc *state.LocalCopyError
@@ -278,11 +300,37 @@ func (m *AppModel) SaveDraft(cx *core.Scope) {
 		if localCopyFailed && saved == nil {
 			saved = lc.Cipher
 		}
+		var partial error
+		if update != nil && (err == nil || localCopyFailed) {
+			if saved == nil || !slices.Equal(saved.CollectionIDs, cipher.CollectionIDs) {
+				partial = state.ErrCipherChanged
+			} else {
+				result, linkErr := m.Core.SetCipherCollections(ctx, saved.ID, update)
+				switch {
+				case errors.As(linkErr, &lc):
+					localCopyFailed = true
+					saved = lc.Cipher
+				case linkErr != nil:
+					partial = linkErr
+				default:
+					saved = result
+				}
+			}
+		}
 		m.Scope.Post(func() {
 			if !m.StillUnlocked(gen) {
 				return
 			}
 			m.EditBusy.Set(false)
+			if partial != nil {
+				if cur := m.EditDraft.Get(); cur != nil && cur.session == session {
+					m.discardDraft()
+				}
+				m.RefreshVaultData()
+				m.ShowToast(ui.ToastWarning, locales.CollectionPartial(m.Scope), m.errorText(partial))
+				m.SyncNow(true)
+				return
+			}
 			if cur := m.EditDraft.Get(); cur == nil || cur.session != session {
 				// The user left this draft; another one may be open now.
 				if err == nil || localCopyFailed {
@@ -320,6 +368,8 @@ func (m *AppModel) SaveDraft(cx *core.Scope) {
 			if saved != nil {
 				m.SelectedID.Set(saved.ID)
 				m.ActiveCipher.Set(saved)
+			} else {
+				m.ClearSelection()
 			}
 			m.ReleaseSecureInput()
 			if localCopyFailed {
@@ -383,14 +433,16 @@ func (m *AppModel) UseGeneratedPassword() {
 
 func draftFromCipher(c *state.Cipher) *EditDraft {
 	d := &EditDraft{
-		ID:       c.ID,
-		IsNew:    false,
-		Type:     c.Type,
-		Name:     c.Name,
-		Favorite: c.Favorite,
-		Reprompt: c.Reprompt == 1,
-		Notes:    c.Notes,
-		Source:   c,
+		ID:            c.ID,
+		IsNew:         false,
+		Type:          c.Type,
+		Name:          c.Name,
+		Favorite:      c.Favorite,
+		Reprompt:      c.Reprompt == 1,
+		Notes:         c.Notes,
+		Source:        c,
+		OwnerID:       ownerID(c),
+		CollectionIDs: slices.Clone(c.CollectionIDs),
 	}
 	if c.FolderID != nil {
 		d.FolderID = *c.FolderID
@@ -456,6 +508,7 @@ func cloneDraft(d *EditDraft) *EditDraft {
 	cp.URIs = append([]EditURIDraft(nil), d.URIs...)
 	cp.Fields = append([]EditFieldDraft(nil), d.Fields...)
 	cp.RemovedPasskeys = slices.Clone(d.RemovedPasskeys)
+	cp.CollectionIDs = slices.Clone(d.CollectionIDs)
 	return &cp
 }
 
@@ -473,6 +526,10 @@ func cipherFromDraft(d *EditDraft) *state.Cipher {
 		if d.Source.Type == d.Type {
 			src = d.Source
 		}
+	}
+	if d.IsNew && d.OwnerID != "" {
+		base.OrganizationID = new(d.OwnerID)
+		base.CollectionIDs = slices.Clone(d.CollectionIDs)
 	}
 	base.ID = d.ID
 	base.Type = d.Type

@@ -29,6 +29,7 @@ type op struct {
 func (s *Service) startSessionLocked() {
 	s.endSessionLocked()
 	s.sessionCtx, s.sessionCancel = context.WithCancel(context.Background())
+	s.offline = false
 }
 
 // endSessionLocked invalidates the current session: in-flight operations are

@@ -82,7 +82,9 @@ type Service struct {
 	// localOnly marks an unlocked session whose saved sign-in could not be
 	// validated: the vault is readable, but nothing goes to the server
 	// until the user signs in again.
-	localOnly bool
+	localOnly        bool
+	offline          bool
+	collectionWrites map[string]uint64
 	// persistMu orders every snapshot writer: it is held from choosing the
 	// snapshot to edit, through the disk write, to publishing the result
 	// in memory. snapSeq counts publications, so a sync that fetched before

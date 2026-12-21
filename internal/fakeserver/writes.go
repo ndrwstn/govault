@@ -142,18 +142,7 @@ func (s *Server) write(w http.ResponseWriter, r *http.Request, parts []string) b
 		s.bump()
 		writeJSON(w, 200, it)
 	case m == http.MethodPost && n == 3 && parts[1] == "ciphers" && parts[2] == "create":
-		body := readBody(r)
-		p, _ := body["cipher"].(map[string]any)
-		if !checkUser(w, p) {
-			return true
-		}
-		it := toItem(p, s.newID(), nil)
-		if cols, ok := body["collectionIds"].([]any); ok {
-			it["collectionIds"] = cols
-		}
-		s.items = append(s.items, it)
-		s.bump()
-		writeJSON(w, 200, it)
+		s.writeOrganization(w, readBody(r), -1, nil)
 	case m == http.MethodPost && n == 3 && parts[1] == "ciphers" && parts[2] == "import":
 		body := readBody(r)
 		var folderIDs []string
@@ -236,7 +225,7 @@ func (s *Server) writeCipher(w http.ResponseWriter, r *http.Request, parts []str
 	m, n, id := r.Method, len(parts), parts[2]
 	i, it := s.findItem(id)
 	if it == nil {
-		if (m == http.MethodGet && n == 3) || m != http.MethodGet {
+		if m != http.MethodGet || n == 3 || n == 4 && parts[3] == "details" {
 			errMessage(w, 400, "Cipher doesn't exist")
 			return true
 		}
@@ -248,8 +237,10 @@ func (s *Server) writeCipher(w http.ResponseWriter, r *http.Request, parts []str
 		action = parts[3]
 	}
 	switch {
-	case m == http.MethodGet && n == 3:
+	case m == http.MethodGet && (n == 3 || action == "details"):
 		writeJSON(w, 200, it)
+	case (m == http.MethodPut || m == http.MethodPost) && action == "share":
+		s.writeOrganization(w, readBody(r), i, it)
 	case (m == http.MethodPut || m == http.MethodPost) && n == 3:
 		p := readBody(r)
 		if !checkUser(w, p) {
@@ -304,12 +295,8 @@ func (s *Server) writeCipher(w http.ResponseWriter, r *http.Request, parts []str
 		s.items = slices.Delete(s.items, i, i+1)
 		s.bump()
 		w.WriteHeader(200)
-	case (m == http.MethodPut || m == http.MethodPost) && action == "collections_v2":
-		body := readBody(r)
-		cols, _ := body["collectionIds"].([]any)
-		it["collectionIds"], it["revisionDate"] = cols, now()
-		s.bump()
-		writeJSON(w, 200, obj{"object": "optionalCipherDetails", "unavailable": false, "cipher": it})
+	case (m == http.MethodPut || m == http.MethodPost) && (action == "collections_v2" || action == "collections"):
+		s.updateCollections(w, readBody(r), i, it, action == "collections_v2")
 	case m == http.MethodPost && action == "attachment" && n == 5 && parts[4] == "v2":
 		body := readBody(r)
 		aid := fmt.Sprintf("att%011d", s.idSeq+1)

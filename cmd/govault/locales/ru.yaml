@@ -209,6 +209,23 @@ categories: Категории
 folders: Папки
 newFolder: Новая папка
 collections: Коллекции
+assignCollection: "Назначить коллекцию"
+owner: "Владелец"
+personalOwner: "Личное"
+moveToOrg: "Переместить в организацию"
+transferItem: "Навсегда переместить «{name}» в {organization} → {collection}?"
+transferCounts: "{organization} → {collection}\nЛичных элементов для безвозвратной передачи: {personal, number, integer}\nЭлементов организации для добавления: {existing, number, integer}\nБудет пропущено: {skipped, number, integer}"
+transferDisclosure: "Участники коллекции могут получить доступ к паролям, истории паролей, пользовательским полям, ключам доступа и вложениям. Вернуть переданные элементы в личное хранилище нельзя."
+transferHidden: "После переноса пароли и другие секретные данные в этой коллекции могут быть скрыты и от вас."
+transferReprompt: "Для передачи введите мастер-пароль."
+collectionsUpdated: "Обновлено элементов: {count, number, integer}"
+collectionPartial: "Элемент сохранён, но коллекции не обновлены"
+errorLastCollection: "Выберите хотя бы одну коллекцию с правом записи."
+errorReadOnlyCollection: "Эта коллекция доступна только для чтения."
+errorCollectionMissing: "Коллекция больше не доступна. Выполните синхронизацию и повторите попытку."
+errorOwnerChange: "Так изменить владельца нельзя."
+errorShareKeys: "У элемента или вложения нет отдельного ключа шифрования. Передать элемент с вложениями нельзя."
+errorCollectionChanged: "Элемент или его коллекции изменились. Выполните синхронизацию и повторите попытку."
 tools: Инструменты
 generator: Генератор
 vaultHealth: Отчёты

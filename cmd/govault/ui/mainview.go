@@ -22,6 +22,7 @@ func MainWindowView(cx *core.Scope, m *AppModel) core.Node {
 	cx.Cleanup(func() {
 		if m.windowScope == cx {
 			m.CloseReprompt()
+			m.shareDialog.Set(nil)
 			m.finishSSHApproval(false)
 			m.closeLocalUnlockSetup()
 			m.windowScope = nil
@@ -62,6 +63,7 @@ func mainWindowContent(m *AppModel) core.Node {
 			whenUnlocked(m, func(cx *core.Scope) core.Node { return sshApprovalDialog(cx, m) }),
 			whenUnlocked(m, func(cx *core.Scope) core.Node { return backupDialog(cx, m) }),
 			whenUnlocked(m, func(cx *core.Scope) core.Node { return bulkDialog(cx, m) }),
+			whenUnlocked(m, func(cx *core.Scope) core.Node { return transferDialog(cx, m) }),
 			whenUnlocked(m, func(*core.Scope) core.Node { return folderDialog(m) }),
 			whenUnlocked(m, func(cx *core.Scope) core.Node { return usernameGeneratorDialog(cx, m) }),
 			whenUnlocked(m, func(*core.Scope) core.Node { return localUnlockDialog(m) }),
@@ -187,6 +189,9 @@ func repromptDialog(m *AppModel) core.Node {
 		},
 		Title: locales.RepromptTitle(m.Scope),
 		DescriptionFunc: func() string {
+			if m.Reprompt.Get().Action == RepromptTransfer {
+				return locales.TransferReprompt(m.Scope)
+			}
 			return locales.RepromptPrompt(m.Scope, string(m.Reprompt.Get().Action))
 		},
 		Children: []core.Node{

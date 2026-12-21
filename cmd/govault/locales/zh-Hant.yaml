@@ -209,6 +209,23 @@ categories: 類別
 folders: 資料夾
 newFolder: 新增資料夾
 collections: 分類
+assignCollection: "指派至分類"
+owner: "擁有者"
+personalOwner: "個人"
+moveToOrg: "移至組織"
+transferItem: "將「{name}」永久移至 {organization} → {collection}？"
+transferCounts: "{organization} → {collection}\n永久轉移的個人項目：{personal, number, integer}\n加入分類的組織項目：{existing, number, integer}\n略過的項目：{skipped, number, integer}"
+transferDisclosure: "分類成員可能可以存取密碼、密碼歷程記錄、自訂欄位、通行密鑰和附件。轉移後，您將無法將項目移回個人密碼庫。"
+transferHidden: "移動後，此分類中的密碼和其他機密資訊可能會對您隱藏。"
+transferReprompt: "請輸入主密碼以轉移項目。"
+collectionsUpdated: "已更新的項目：{count, number, integer}"
+collectionPartial: "項目已儲存，但分類未更新"
+errorLastCollection: "請至少選取一個可寫入的分類。"
+errorReadOnlyCollection: "此分類為唯讀。"
+errorCollectionMissing: "此分類已無法使用。請同步後再試一次。"
+errorOwnerChange: "無法以此方式變更擁有者。"
+errorShareKeys: "此項目或某個附件缺少獨立的加密金鑰，無法連同附件一起轉移。"
+errorCollectionChanged: "項目或其所屬分類已變更。請同步後再試一次。"
 tools: 工具
 generator: 產生器
 vaultHealth: 密碼庫健康

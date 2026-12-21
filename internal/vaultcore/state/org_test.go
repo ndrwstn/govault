@@ -181,6 +181,10 @@ func TestService_OrganizationCollectionsAndOrgCiphers(t *testing.T) {
 	}
 	c.Name = "Shared AWS Prod"
 	c.OrganizationID = nil
+	if _, err := svc.SaveCipher(ctx, c); !errors.Is(err, ErrOwnerChange) {
+		t.Fatalf("org to personal update: %v", err)
+	}
+	c.OrganizationID = &orgID
 	c.CollectionIDs = nil
 	saved, err := svc.SaveCipher(ctx, c)
 	if err != nil {

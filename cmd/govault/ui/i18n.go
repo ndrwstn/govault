@@ -87,6 +87,7 @@ const (
 	RepromptCopyPrivateKey      RepromptAction = "copyPrivateKey"
 	RepromptRevealOldPassword   RepromptAction = "revealOldPassword"
 	RepromptCopyOldPassword     RepromptAction = "copyOldPassword"
+	RepromptTransfer            RepromptAction = "transfer"
 	RepromptEditItem            RepromptAction = "editItem"
 	RepromptCloneItem           RepromptAction = "cloneItem"
 	RepromptArchiveItem         RepromptAction = "archiveItem"
@@ -317,6 +318,20 @@ func errorText(cx *core.Scope, err error) string {
 		return locales.ErrorFolderNotFound(cx)
 	case errors.Is(err, state.ErrReadOnlyCipher):
 		return locales.ErrorReadOnly(cx)
+	case errors.Is(err, state.ErrLastCollection):
+		return locales.ErrorLastCollection(cx)
+	case errors.Is(err, state.ErrReadOnlyCollection):
+		return locales.ErrorReadOnlyCollection(cx)
+	case errors.Is(err, state.ErrCollectionNotFound):
+		return locales.ErrorCollectionMissing(cx)
+	case errors.Is(err, state.ErrOwnerChange), errors.Is(err, state.ErrNotOrganizationItem):
+		return locales.ErrorOwnerChange(cx)
+	case errors.Is(err, state.ErrShareRequiresItemKeyForAttachments), errors.Is(err, state.ErrShareAttachmentKeyMissing):
+		return locales.ErrorShareKeys(cx)
+	case errors.Is(err, state.ErrCipherChanged):
+		return locales.ErrorCollectionChanged(cx)
+	case errors.Is(err, state.ErrInvalidCipherBody):
+		return locales.ErrorUnsupportedCipher(cx)
 	case errors.Is(err, state.ErrOrganizationKeyMissing):
 		return locales.ErrorOrganizationKey(cx)
 	case errors.Is(err, state.ErrAttachmentNotFound):

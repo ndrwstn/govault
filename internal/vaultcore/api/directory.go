@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/url"
 )
@@ -71,8 +72,11 @@ func (c *Client) UpdateCipherCollections(ctx context.Context, accessToken, ciphe
 	if err := json.Unmarshal(raw, &resp); err != nil {
 		return nil, err
 	}
-	if resp.Unavailable {
+	if resp.Unavailable && resp.Cipher == nil {
 		return nil, nil
+	}
+	if resp.Unavailable || resp.Cipher == nil || resp.Cipher.ID != cipherID || resp.Cipher.CollectionIDs == nil {
+		return nil, errors.New("api: invalid collection update response")
 	}
 	return resp.Cipher, nil
 }
@@ -81,6 +85,14 @@ func (c *Client) UpdateCipherCollections(ctx context.Context, accessToken, ciphe
 // (POST /api/ciphers/create): an item posted to /api/ciphers would belong
 // to the organization but to none of its collections.
 func (c *Client) CreateOrganizationCipher(ctx context.Context, accessToken string, payload *CipherPayload, collectionIDs []string) (*EncryptedCipher, error) {
+	return c.writeOrganizationCipher(ctx, accessToken, http.MethodPost, "/api/ciphers/create", payload, collectionIDs)
+}
+
+func (c *Client) ShareCipher(ctx context.Context, accessToken, cipherID string, payload *CipherPayload, collectionIDs []string) (*EncryptedCipher, error) {
+	return c.writeOrganizationCipher(ctx, accessToken, http.MethodPut, "/api/ciphers/"+url.PathEscape(cipherID)+"/share", payload, collectionIDs)
+}
+
+func (c *Client) writeOrganizationCipher(ctx context.Context, accessToken, method, path string, payload *CipherPayload, collectionIDs []string) (*EncryptedCipher, error) {
 	if collectionIDs == nil {
 		collectionIDs = []string{}
 	}
@@ -91,7 +103,7 @@ func (c *Client) CreateOrganizationCipher(ctx context.Context, accessToken strin
 	if err != nil {
 		return nil, err
 	}
-	raw, err := c.do(ctx, http.MethodPost, "/api/ciphers/create", "application/json", accessToken, nil, body)
+	raw, err := c.do(ctx, method, path, "application/json", accessToken, nil, body)
 	if err != nil {
 		return nil, err
 	}

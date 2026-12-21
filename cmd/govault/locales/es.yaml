@@ -209,6 +209,23 @@ categories: Categorías
 folders: Carpetas
 newFolder: Nueva carpeta
 collections: Colecciones
+assignCollection: "Asignar a colección"
+owner: "Propietario"
+personalOwner: "Personal"
+moveToOrg: "Mover a la organización"
+transferItem: "¿Mover «{name}» de forma permanente a {organization} → {collection}?"
+transferCounts: "{organization} → {collection}\nElementos personales que se transferirán permanentemente: {personal, number, integer}\nElementos de la organización que se añadirán: {existing, number, integer}\nElementos que se omitirán: {skipped, number, integer}"
+transferDisclosure: "Los miembros de la colección podrían acceder a las contraseñas, su historial, los campos personalizados, las claves de acceso y los archivos adjuntos. No podrás devolver los elementos transferidos a tu bóveda personal."
+transferHidden: "Tras el traslado, esta colección podría ocultarte las contraseñas y otros datos secretos."
+transferReprompt: "Introduce tu contraseña maestra para realizar la transferencia."
+collectionsUpdated: "Elementos actualizados: {count, number, integer}"
+collectionPartial: "Elemento guardado, pero no se actualizaron las colecciones"
+errorLastCollection: "Selecciona al menos una colección con permiso de escritura."
+errorReadOnlyCollection: "Esta colección es de solo lectura."
+errorCollectionMissing: "Esta colección ya no está disponible. Sincroniza e inténtalo de nuevo."
+errorOwnerChange: "No puedes cambiar el propietario de esta forma."
+errorShareKeys: "El elemento o uno de sus adjuntos no tiene una clave de cifrado propia. No se puede transferir con los adjuntos."
+errorCollectionChanged: "El elemento o sus colecciones han cambiado. Sincroniza e inténtalo de nuevo."
 tools: Herramientas
 generator: Generador
 vaultHealth: Salud de la caja

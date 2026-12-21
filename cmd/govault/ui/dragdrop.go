@@ -17,12 +17,17 @@ type folderDrag struct {
 	position *core.Signal[core.Point]
 }
 
-type folderDropState struct {
-	ref      *core.Ref
-	folderID string
+type dropTarget struct {
+	folderID   string
+	collection state.Collection
 }
 
-func (m *AppModel) canDragItems() bool {
+type folderDropState struct {
+	ref *core.Ref
+	dropTarget
+}
+
+func (m *AppModel) canChangeItems() bool {
 	return m.LockState.Get() == state.StatusUnlocked && m.Route.Get() == RouteVault && !m.EditMode.Get() && m.writesAllowed()
 }
 
@@ -38,7 +43,7 @@ func (m *AppModel) cancelItemDrag() {
 
 // Observe rather than claim the touch so the list keeps vertical swipes.
 func (m *AppModel) itemTouch(e core.TouchEvent, itemAt func() (state.CipherSummary, bool)) {
-	if len(e.Touches) != 1 || e.Phase == core.TouchCancel || !m.canDragItems() {
+	if len(e.Touches) != 1 || e.Phase == core.TouchCancel || !m.canChangeItems() {
 		m.cancelItemDrag()
 		return
 	}
@@ -52,7 +57,7 @@ func (m *AppModel) itemTouch(e core.TouchEvent, itemAt func() (state.CipherSumma
 	case core.TouchMove:
 		m.moveItemDrag(touch)
 	case core.TouchEnd:
-		m.dropOnFolder(touch.PagePosition)
+		m.dropItems(touch.PagePosition)
 		m.cancelItemDrag()
 	}
 }
@@ -82,16 +87,22 @@ func (m *AppModel) moveItemDrag(touch core.Touch) {
 	} else {
 		d.position.Set(at)
 	}
-	m.folderDrop.Set(m.folderAt(at, d.ids))
+	m.folderDrop.Set(m.dropAt(at, d.ids))
 }
 
-func (m *AppModel) dropOnFolder(at core.Point) {
+func (m *AppModel) dropItems(at core.Point) {
 	d, target := m.itemDrag.Get(), m.folderDrop.Get()
-	if d == nil || target.ref == nil {
+	if d == nil || target.ref == nil || !m.canChangeItems() {
 		return
 	}
 	// A release may hit a different row without a preceding move.
 	if _, hit := target.ref.HitTest(at); !hit {
+		return
+	}
+	if target.collection.ID != "" {
+		if items := m.collectionDropItems(d.ids, target.collection); len(items) > 0 {
+			m.applyCollection(&collectionChange{col: target.collection, items: items})
+		}
 		return
 	}
 	if target.folderID != "" && !slices.ContainsFunc(m.Core.Folders(), func(f state.Folder) bool {
@@ -110,22 +121,48 @@ func (m *AppModel) dropOnFolder(at core.Point) {
 	}
 }
 
-func folderDropTarget(m *AppModel, folderID string, view core.View) core.Node {
+func (m *AppModel) collectionDropItems(ids []string, col state.Collection) []*state.Cipher {
+	if col.OrganizationID == "" || col.ReadOnly || col.HidePasswords {
+		return nil
+	}
+	if current, err := m.Core.CollectionDestination(col.OrganizationID, col.ID); err != nil || current != col {
+		return nil
+	}
+	var items []*state.Cipher
+	for _, id := range ids {
+		c, err := m.Core.GetCipher(id)
+		if err != nil || ownerID(c) != col.OrganizationID || !m.canEditItem(c) || m.Core.CheckCollectionSource(id) != nil {
+			return nil
+		}
+		if !slices.Contains(c.CollectionIDs, col.ID) {
+			items = append(items, c)
+		}
+	}
+	return items
+}
+
+func sidebarDropTarget(m *AppModel, target dropTarget, view core.View) core.Node {
 	return core.Func(func(cx *core.Scope) core.Node {
 		ref := new(core.Ref)
-		m.folderTargets[ref] = folderID
-		cx.Cleanup(func() { delete(m.folderTargets, ref) })
+		m.dropTargets[ref] = target
+		cx.Cleanup(func() { delete(m.dropTargets, ref) })
 		view.Ref = ref
 		return view
 	})
 }
 
-func (m *AppModel) folderAt(at core.Point, ids []string) folderDropState {
-	for _, hit := range core.HitTest(at, slices.Collect(maps.Keys(m.folderTargets))...) {
-		folderID := m.folderTargets[hit.Ref]
+func (m *AppModel) dropAt(at core.Point, ids []string) folderDropState {
+	for _, hit := range core.HitTest(at, slices.Collect(maps.Keys(m.dropTargets))...) {
+		target := m.dropTargets[hit.Ref]
+		if target.collection.ID != "" {
+			if len(m.collectionDropItems(ids, target.collection)) > 0 {
+				return folderDropState{ref: hit.Ref, dropTarget: target}
+			}
+			continue
+		}
 		for _, id := range ids {
-			if it, ok := m.FilteredItems.Get(id); ok && !it.Deleted && !inFolder(it.FolderID, folderID) {
-				return folderDropState{ref: hit.Ref, folderID: folderID}
+			if it, ok := m.FilteredItems.Get(id); ok && !it.Deleted && !inFolder(it.FolderID, target.folderID) {
+				return folderDropState{ref: hit.Ref, dropTarget: target}
 			}
 		}
 	}
@@ -133,12 +170,16 @@ func (m *AppModel) folderAt(at core.Point, ids []string) folderDropState {
 }
 
 func (m *AppModel) folderDropHighlighted(folderID string) bool {
-	d := m.folderDrop.Get()
-	return d.ref != nil && d.folderID == folderID
+	return m.dropHighlighted(dropTarget{folderID: folderID})
 }
 
-func (m *AppModel) folderDropStyle(folderID string) core.Style {
-	if m.folderDropHighlighted(folderID) {
+func (m *AppModel) dropHighlighted(target dropTarget) bool {
+	d := m.folderDrop.Get()
+	return d.ref != nil && d.dropTarget == target
+}
+
+func (m *AppModel) dropStyle(target dropTarget) core.Style {
+	if m.dropHighlighted(target) {
 		return core.Style{Shadows: []core.BoxShadow{core.Ring(2, m.Scope.Palette().Selection)}}
 	}
 	return core.Style{}

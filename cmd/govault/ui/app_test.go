@@ -41,8 +41,11 @@ type mockVaultService struct {
 	newDeviceCode  string
 	newDeviceSends int
 
-	organizations []state.Organization
-	collections   []state.Collection
+	organizations                 []state.Organization
+	collections                   []state.Collection
+	collectionWrites, shareWrites int
+	collectionErr, sourceErr      error
+	unavailable                   bool
 
 	downloadGate chan struct{}
 	// downloaded, when set, receives the bytes each download returns, so

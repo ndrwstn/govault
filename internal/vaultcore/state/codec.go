@@ -161,6 +161,15 @@ func decryptCipher(enc *api.EncryptedCipher, userKey *crypto.SymmetricKey) (*Cip
 // collectProven proves the unknown fields of c that are ciphertext under key
 // (see proveSealed).
 func collectProven(c *Cipher, key *crypto.SymmetricKey) map[string]bool {
+	proven := map[string]bool{}
+	proveSealed(proven, key, c.extras()...)
+	if len(proven) == 0 {
+		return nil
+	}
+	return proven
+}
+
+func (c *Cipher) extras() []map[string]json.RawMessage {
 	extras := []map[string]json.RawMessage{c.Extra}
 	if l := c.Login; l != nil {
 		extras = append(extras, l.Extra)
@@ -195,12 +204,7 @@ func collectProven(c *Cipher, key *crypto.SymmetricKey) map[string]bool {
 	for _, h := range c.PasswordHistory {
 		extras = append(extras, h.Extra)
 	}
-	proven := map[string]bool{}
-	proveSealed(proven, key, extras...)
-	if len(proven) == 0 {
-		return nil
-	}
-	return proven
+	return extras
 }
 
 func encryptCipherPayload(c *Cipher, userKey *crypto.SymmetricKey) (*api.CipherPayload, error) {
@@ -222,6 +226,10 @@ func encryptCipherPayload(c *Cipher, userKey *crypto.SymmetricKey) (*api.CipherP
 		activeKey = cipherKey
 	}
 
+	return encryptCipherFields(c, activeKey)
+}
+
+func encryptCipherFields(c *Cipher, activeKey *crypto.SymmetricKey) (*api.CipherPayload, error) {
 	// Blobs the server sealed (passkeys, URI checksums, encrypted unknown
 	// fields) are only sent back under the key they were sealed with.
 	sl := &sealer{same: c.SealedKeyID != "" && c.SealedKeyID == sealedKeyID(activeKey), proven: c.ProvenSealed}
@@ -389,6 +397,13 @@ func decryptLogin(enc *api.EncryptedLogin, key *crypto.SymmetricKey) (*Login, er
 		PasswordRevisionDate: cloneTimePtr(enc.PasswordRevisionDate),
 		Extra:                cloneExtra(enc.Extra),
 		Shape:                cloneShape(enc.Shape),
+	}
+	// Vaultwarden mirrors uris[0].uri in the legacy login.uri field.
+	if len(enc.URIs) > 0 && enc.URIs[0].URI != nil {
+		var mirror string
+		if json.Unmarshal(l.Extra["uri"], &mirror) == nil && mirror == *enc.URIs[0].URI {
+			delete(l.Extra, "uri")
+		}
 	}
 	for _, f := range enc.Fido2Credentials {
 		l.Fido2Credentials = append(l.Fido2Credentials, decryptFido2(f, key))

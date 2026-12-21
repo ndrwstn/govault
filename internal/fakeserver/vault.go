@@ -366,10 +366,7 @@ func (s *Server) syncBody() []byte {
 			"Object":                     "privateKeys",
 		},
 	}
-	collections := []obj{
-		{"id": CollectionEng, "organizationId": OrgID, "name": enc("Engineering", k.orgKey), "externalId": nil, "object": "collectionDetails", "readOnly": false, "hidePasswords": cfg.EngHidesPasswords, "manage": false},
-		{"id": CollectionSec, "organizationId": OrgID, "name": enc("Secrets", k.orgKey), "externalId": nil, "object": "collectionDetails", "readOnly": true, "hidePasswords": true, "manage": false},
-	}
+	collections := s.collections(cfg)
 	ciphers := s.items
 	if cfg.OmitPermissions {
 		ciphers = nil

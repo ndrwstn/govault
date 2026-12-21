@@ -37,12 +37,19 @@ func (s *Service) sync(ctx context.Context, force bool) error {
 	return ErrSyncDeferred
 }
 
-func (s *Service) syncOnce(ctx context.Context, force bool) error {
+func (s *Service) syncOnce(ctx context.Context, force bool) (err error) {
 	o, err := s.beginOp(ctx)
 	if err != nil {
 		return err
 	}
 	defer o.end()
+	defer func() {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		if o.currentLocked() && (err == nil || o.seq == s.snapSeq && errors.Is(err, api.ErrNetworkOffline)) {
+			s.offline = err != nil
+		}
+	}()
 
 	revDate, revErr := withAuth(o, func(ctx context.Context, tok string) (time.Time, error) {
 		return o.client.RevisionDate(ctx, tok)
@@ -393,7 +400,7 @@ func replaceSnapshotCipher(enc *api.EncryptedCipher) func(resp *api.SyncResponse
 	return func(resp *api.SyncResponse) {
 		for i := range resp.Ciphers {
 			if resp.Ciphers[i].ID == enc.ID {
-				if len(enc.CollectionIDs) == 0 {
+				if enc.CollectionIDs == nil {
 					enc.CollectionIDs = resp.Ciphers[i].CollectionIDs
 				}
 				resp.Ciphers[i] = *enc

@@ -209,6 +209,23 @@ categories: Kategorien
 folders: Ordner
 newFolder: Neuer Ordner
 collections: Sammlungen
+assignCollection: "Sammlung zuweisen"
+owner: "Eigentümer"
+personalOwner: "Persönlich"
+moveToOrg: "In Organisation verschieben"
+transferItem: "„{name}“ dauerhaft nach {organization} → {collection} verschieben?"
+transferCounts: "{organization} → {collection}\nDauerhaft zu übertragende persönliche Einträge: {personal, number, integer}\nHinzuzufügende Organisationseinträge: {existing, number, integer}\nÜbersprungene Einträge: {skipped, number, integer}"
+transferDisclosure: "Mitglieder der Sammlung erhalten möglicherweise Zugriff auf Passwörter, Passwortverlauf, benutzerdefinierte Felder, Passkeys und Anhänge. Du kannst übertragene Einträge nicht in deinen persönlichen Tresor zurückverschieben."
+transferHidden: "Nach dem Verschieben sind Passwörter und andere vertrauliche Daten in dieser Sammlung möglicherweise auch für dich verborgen."
+transferReprompt: "Gib zum Übertragen dein Master-Passwort ein."
+collectionsUpdated: "Aktualisierte Einträge: {count, number, integer}"
+collectionPartial: "Eintrag gespeichert, Sammlungen nicht aktualisiert"
+errorLastCollection: "Wähle mindestens eine Sammlung mit Schreibzugriff aus."
+errorReadOnlyCollection: "Diese Sammlung ist schreibgeschützt."
+errorCollectionMissing: "Diese Sammlung ist nicht mehr verfügbar. Synchronisiere und versuche es erneut."
+errorOwnerChange: "Der Eigentümer lässt sich so nicht ändern."
+errorShareKeys: "Dem Eintrag oder einem Anhang fehlt ein eigener Schlüssel. Eine Übertragung mit Anhängen ist nicht möglich."
+errorCollectionChanged: "Der Eintrag oder seine Sammlungen haben sich geändert. Synchronisiere und versuche es erneut."
 tools: Werkzeuge
 generator: Generator
 vaultHealth: Tresor-Check

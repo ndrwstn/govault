@@ -209,6 +209,23 @@ categories: Catégories
 folders: Dossiers
 newFolder: Nouveau dossier
 collections: Collections
+assignCollection: "Affecter à une collection"
+owner: "Propriétaire"
+personalOwner: "Personnel"
+moveToOrg: "Déplacer vers l’organisation"
+transferItem: "Déplacer définitivement « {name} » vers {organization} → {collection} ?"
+transferCounts: "{organization} → {collection}\nÉléments personnels à transférer définitivement : {personal, number, integer}\nÉléments de l’organisation à ajouter : {existing, number, integer}\nÉléments à ignorer : {skipped, number, integer}"
+transferDisclosure: "Les membres de la collection pourront avoir accès aux mots de passe, à leur historique, aux champs personnalisés, aux clés d’accès et aux pièces jointes. Vous ne pourrez pas remettre les éléments transférés dans votre coffre personnel."
+transferHidden: "Après le transfert, cette collection pourra vous masquer les mots de passe et d’autres données confidentielles."
+transferReprompt: "Saisissez votre mot de passe maître pour effectuer le transfert."
+collectionsUpdated: "Éléments mis à jour : {count, number, integer}"
+collectionPartial: "Élément enregistré, mais collections non mises à jour"
+errorLastCollection: "Choisissez au moins une collection accessible en écriture."
+errorReadOnlyCollection: "Cette collection est en lecture seule."
+errorCollectionMissing: "Cette collection n’est plus disponible. Synchronisez et réessayez."
+errorOwnerChange: "Vous ne pouvez pas changer de propriétaire de cette façon."
+errorShareKeys: "L’élément ou une pièce jointe n’a pas de clé de chiffrement propre. Le transfert avec les pièces jointes est impossible."
+errorCollectionChanged: "L’élément ou ses collections ont changé. Synchronisez et réessayez."
 tools: Outils
 generator: Générateur
 vaultHealth: Santé du coffre

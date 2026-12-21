@@ -49,7 +49,11 @@ type Config struct {
 	// is applied.
 	OnWrite func()
 	// EngHidesPasswords makes the Engineering collection hide passwords.
-	EngHidesPasswords bool
+	EngHidesPasswords      bool
+	SecReadOnly            bool
+	OrganizationWriteFails bool
+	CollectionsUnavailable bool
+	OmitWriteCollections   bool
 	// AzureUploads answers attachment uploads as Bitwarden's cloud does:
 	// fileUploadType 1 with a signed blob storage URL, expired already
 	// when AzureURLExpired is set.
@@ -394,9 +398,13 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request, path string) {
 }
 
 func (s *Server) orgCollections() []obj {
+	return s.collections(s.config())
+}
+
+func (s *Server) collections(cfg Config) []obj {
 	return []obj{
-		{"id": CollectionEng, "organizationId": OrgID, "name": enc("Engineering", s.keys.orgKey), "externalId": nil, "object": "collectionDetails", "readOnly": false, "hidePasswords": s.config().EngHidesPasswords, "manage": false},
-		{"id": CollectionSec, "organizationId": OrgID, "name": enc("Secrets", s.keys.orgKey), "externalId": nil, "object": "collectionDetails", "readOnly": true, "hidePasswords": true, "manage": false},
+		{"id": CollectionEng, "organizationId": OrgID, "name": enc("Engineering", s.keys.orgKey), "externalId": nil, "object": "collectionDetails", "readOnly": false, "hidePasswords": cfg.EngHidesPasswords, "manage": false},
+		{"id": CollectionSec, "organizationId": OrgID, "name": enc("Secrets", s.keys.orgKey), "externalId": nil, "object": "collectionDetails", "readOnly": cfg.SecReadOnly, "hidePasswords": true, "manage": false},
 	}
 }
 

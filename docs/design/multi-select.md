@@ -1,6 +1,6 @@
 # Multi-select and bulk actions for GoVault 0.6.0
 
-**Status:** Historical design for v0.6.0 (2026-11-23). Multi-select shipped; the proposals below are not a description of every current behavior. In particular, bulk actions clear the selection and show a summary. See [the current UI](../ui-and-state-machine.md) and `cmd/govault/ui/selection.go`.
+**Status:** Historical design for v0.6.0 (2026-11-23). Multi-select shipped; the proposals below are not a description of every current behavior. Most bulk actions clear the selection and show a summary; collection assignment retains accessible selections. See [the current UI](../ui-and-state-machine.md) and `cmd/govault/ui/selection.go`.
 
 Select items directly in the middle pane. One selected item opens its detail. Two or more replace that detail with a count and actions for the selection. The same list serves All Items, categories, folders, organizations, collections, search results, Archive and Trash.
 
@@ -14,6 +14,7 @@ Select items directly in the middle pane. One selected item opens its detail. Tw
 | Esc | Dismiss the current menu or dialog first. In the list, clear the selection. Preserve the editor’s existing cancel and unsaved-draft behavior. |
 | Delete, including the Mac backward Delete key | With list focus, confirm Move to Trash for the selection. In Trash this key does nothing. Permanent deletion requires its named action. |
 | Secondary click | On a selected row, open the menu for the entire selection. On another row, select it alone and open its single-item menu. |
+| Drag onto a sidebar collection | Add missing memberships only. Reject the whole drag without highlighting if any item is personal, trashed, from another organization, read-only or password-hidden, or if the target is read-only or hides passwords. Recheck the highlighted row on release. |
 | Drag a row onto a sidebar folder or No Folder | Move the selection to that folder, or the row alone when it is not selected, without opening the picker. The folder lights while the drag is over it and takes the drop only when something would move; Escape cancels. In Trash, offline or while editing, a drag moves nothing. |
 
 For example, search for “conference”, select all matches and choose **Move to Folder…**. The picker lists personal folders and **No Folder**. Its **Move** button commits the choice. In Trash, select a range and choose **Restore** to bring it back, or **Delete Permanently…** to review the count and confirm. **Empty Trash** continues to target the whole Trash.
@@ -34,13 +35,14 @@ Apply each action to its eligible subset. The pane, menu and shortcuts use the s
 
 | Action | Eligible items |
 | --- | --- |
+| Assign to Collection (context menu) | Add eligible items, skipping existing links, other organizations, Trash, read-only and password-hidden items. For personal items, show permanent transfers, additions and skips by count, name the organization and collection, and default to Cancel. One master-password check covers the whole selection if any transfer requires it. |
 | Move to Folder | Any accessible item outside Trash, including an archived or read-only organization item. Folder placement is personal. Count items already in the destination as unchanged in the picker. |
 | Move to Trash | Writable items outside Trash, including archived items. Confirm once. |
 | Restore / Delete Permanently | Writable items in Trash. For permanent deletion, name the action and count, state that recovery is impossible, and default to Cancel. |
 | Archive | Unarchived items outside Trash when `CanArchive()` is true. Archive is per user, including for read-only organization items. |
 | Unarchive | Archived items outside Trash, even after premium expires. |
 
-For shared-item writes use `state.EffectiveAccess`. An item is read-only if its own flag says so or every known collection containing it is read-only. A hidden password alone does not prevent these metadata operations. For Archive/Unarchive, if any eligible item requires the existing biometric or master-password reprompt, authenticate once for that action and those IDs in this unlocked session. Cancel leaves the entire selection untouched.
+For shared-item writes use `state.EffectiveAccess`. An item is read-only if its own flag says so or every known collection containing it is read-only. Hidden passwords prevent collection changes but not personal folder moves or archiving. For Archive/Unarchive, if any eligible item requires the existing biometric or master-password reprompt, authenticate once for that action and those IDs in this unlocked session. Cancel leaves the entire selection untouched.
 
 Offline, local-only and expired sessions allow selection and inspection. Disable writes and use the existing sync/sign-in status to explain why. During sync, keep the list interactive and recheck eligibility before dispatch. Freeze the reviewed IDs when opening a prompt. Recheck only those IDs. Skip items that lost eligibility or now require an archive reprompt the user has not completed. Run writes under the existing session context. Lock cancels outstanding work and clears names, selection and dialogs.
 

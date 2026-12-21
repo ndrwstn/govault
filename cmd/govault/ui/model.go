@@ -89,7 +89,7 @@ type SSHAgentHost interface {
 
 type AppModel struct {
 	Scope *core.Scope
-	Core  state.VaultService
+	Core  DesktopVault
 	Hooks PlatformHooks
 	Prefs *core.Persisted[UserPrefs]
 
@@ -181,10 +181,12 @@ type AppModel struct {
 	shownIDs                        []string
 	BulkBusy                        *core.Signal[bool]
 	BulkDialog                      *core.Signal[*BulkDialog]
+	shareDialog                     *core.Signal[*collectionChange]
+	collectionDetailID              string
 	BulkFolder                      *core.Signal[string]
 	itemDrag                        *core.Signal[*folderDrag]
 	folderDrop                      *core.Signal[folderDropState]
-	folderTargets                   map[*core.Ref]string
+	dropTargets                     map[*core.Ref]dropTarget
 	ActiveCipher                    *core.Signal[*state.Cipher]
 	RevealPW                        *core.Signal[bool]
 	RevealCard                      *core.Signal[bool]
@@ -307,7 +309,7 @@ func (m *AppModel) publishIfUnlocked(gen uint64, publish func() error) (bool, er
 	return true, nil
 }
 
-func NewAppModel(app *core.Scope, coreSvc state.VaultService, hooks PlatformHooks) *AppModel {
+func NewAppModel(app *core.Scope, coreSvc DesktopVault, hooks PlatformHooks) *AppModel {
 	prefsKey := hooks.PrefsKey
 	if prefsKey == "" {
 		prefsKey = DefaultPrefsKey
@@ -420,12 +422,25 @@ func NewAppModel(app *core.Scope, coreSvc state.VaultService, hooks PlatformHook
 	m.ListSelection = base.NewSelection(app, true)
 	m.BulkBusy = core.NewSignal(app, false)
 	m.BulkDialog = core.NewSignal[*BulkDialog](app, nil)
+	m.shareDialog = core.NewSignal[*collectionChange](app, nil)
+	app.Effect(func() {
+		m.ListSelection.Len()
+		m.vaultRev.Get()
+		m.Route.Get()
+		m.EditMode.Get()
+		app.Untrack(func() {
+			m.shareDialog.Set(nil)
+			if m.Reprompt.Get().Action == RepromptTransfer {
+				m.CloseReprompt()
+			}
+		})
+	})
 	m.BulkFolder = core.NewSignal(app, "")
 	m.itemDrag = core.NewSignal[*folderDrag](app, nil)
 	m.folderDrop = core.NewSignal(app, folderDropState{})
-	m.folderTargets = make(map[*core.Ref]string)
+	m.dropTargets = make(map[*core.Ref]dropTarget)
 	app.Effect(func() {
-		if !m.canDragItems() {
+		if !m.canChangeItems() {
 			m.cancelItemDrag()
 		}
 	})

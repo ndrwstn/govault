@@ -209,6 +209,23 @@ categories: カテゴリー
 folders: フォルダー
 newFolder: 新規フォルダー
 collections: コレクション
+assignCollection: "コレクションに割り当て"
+owner: "所有者"
+personalOwner: "個人"
+moveToOrg: "組織に移動"
+transferItem: "「{name}」を {organization} → {collection} に完全に移管しますか？"
+transferCounts: "{organization} → {collection}\n完全に移管する個人アイテム：{personal, number, integer} 件\n追加する組織アイテム：{existing, number, integer} 件\nスキップ：{skipped, number, integer} 件"
+transferDisclosure: "コレクションのメンバーがパスワード、パスワード履歴、カスタムフィールド、パスキー、添付ファイルにアクセスできるようになる場合があります。移管したアイテムを個人保管庫に戻すことはできません。"
+transferHidden: "移動後、このコレクションのパスワードなどの機密情報が自分にも表示されなくなる場合があります。"
+transferReprompt: "移管するにはマスターパスワードを入力してください。"
+collectionsUpdated: "更新したアイテム：{count, number, integer} 件"
+collectionPartial: "アイテムは保存されましたが、コレクションは更新されませんでした"
+errorLastCollection: "書き込み可能なコレクションを少なくとも 1 つ選択してください。"
+errorReadOnlyCollection: "このコレクションは読み取り専用です。"
+errorCollectionMissing: "このコレクションは利用できません。同期して再試行してください。"
+errorOwnerChange: "この方法では所有者を変更できません。"
+errorShareKeys: "アイテムまたは添付ファイルに個別の暗号鍵がないため、添付ファイルごと移管できません。"
+errorCollectionChanged: "アイテムまたは所属コレクションが変更されました。同期して再試行してください。"
 tools: ツール
 generator: ジェネレーター
 vaultHealth: 保管庫の健全性

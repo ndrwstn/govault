@@ -269,9 +269,7 @@ type sidebarEntry struct {
 	badge  bool
 	active func() bool
 	press  func()
-	// dropFolder, when set, makes the row a drop target for a drag of list
-	// items: the folder items move to, "" for No Folder.
-	dropFolder *string
+	drop   *dropTarget
 }
 
 func sidebarView(cx *core.Scope, m *AppModel) core.Node {
@@ -415,14 +413,13 @@ func foldersList(cx *core.Scope, m *AppModel, vaultActive func(func(state.Search
 		for _, f := range folders {
 			rows = append(rows, folderRow(cx, m, f))
 		}
-		noFolder := ""
 		rows = append(rows, sidebarRow(m, sidebarEntry{
 			testID: "sidebar-no-folder", label: locales.NoFolder(cx), glyph: lucide.Folder,
 			count:  func() int { return m.AllCounts.Get().NoFolder },
 			active: vaultActive(func(f state.SearchFilter) bool { return f.Category == state.FilterNoFolder }),
 			press:  func() { m.SetSidebarFilter(state.SearchFilter{Category: state.FilterNoFolder}) },
 			// Dropping here moves items out of every folder.
-			dropFolder: &noFolder,
+			drop: &dropTarget{},
 		}))
 		return core.View{Class: "gap-px", Children: rows}
 	})
@@ -491,6 +488,7 @@ func collectionsList(m *AppModel, vaultActive func(func(state.SearchFilter) bool
 				id := col.ID
 				rows = append(rows, sidebarRow(m, sidebarEntry{
 					testID: "sidebar-collection", label: col.Name, glyph: lucide.Library,
+					drop:   &dropTarget{collection: col},
 					count:  func() int { return m.AllCounts.Get().ByCollection[id] },
 					active: vaultActive(func(f state.SearchFilter) bool { return f.CollectionID == id }),
 					press:  func() { m.SetSidebarFilter(state.SearchFilter{Category: state.FilterAll, CollectionID: id}) },
@@ -578,7 +576,7 @@ func sidebarRow(m *AppModel, e sidebarEntry) core.Node {
 			return fmt.Sprintf("%d", e.count())
 		},
 		ClassFunc: func() string {
-			if e.dropFolder != nil && m.folderDropHighlighted(*e.dropFolder) {
+			if e.drop != nil && m.dropHighlighted(*e.drop) {
 				return "flex-row items-center gap-2 h-[28px] px-2 rounded-[6px] bg-gv-accent-soft"
 			}
 			if e.active() {
@@ -587,8 +585,8 @@ func sidebarRow(m *AppModel, e sidebarEntry) core.Node {
 			return "flex-row items-center gap-2 h-[28px] px-2 rounded-[6px]"
 		},
 		StyleFunc: func() core.Style {
-			if e.dropFolder != nil {
-				return m.folderDropStyle(*e.dropFolder)
+			if e.drop != nil {
+				return m.dropStyle(*e.drop)
 			}
 			return core.Style{}
 		},
@@ -596,8 +594,8 @@ func sidebarRow(m *AppModel, e sidebarEntry) core.Node {
 		Children: children,
 	}
 	var node core.Node = row
-	if e.dropFolder != nil {
-		node = folderDropTarget(m, *e.dropFolder, row)
+	if e.drop != nil {
+		node = sidebarDropTarget(m, *e.drop, row)
 	}
 	return sidebarTooltip(e.label, node)
 }
@@ -656,7 +654,7 @@ func folderRow(cx *core.Scope, m *AppModel, folder state.Folder) core.Node {
 			}
 			return "flex-row items-center gap-2 h-[28px] pl-2 pr-1 rounded-[6px]"
 		},
-		StyleFunc: func() core.Style { return m.folderDropStyle(folder.ID) },
+		StyleFunc: func() core.Style { return m.dropStyle(dropTarget{folderID: folder.ID}) },
 		OnPress: func(core.PressEvent) {
 			m.SetSidebarFilter(state.SearchFilter{Category: state.FilterAll, FolderID: folder.ID})
 		},
@@ -700,7 +698,7 @@ func folderRow(cx *core.Scope, m *AppModel, folder state.Folder) core.Node {
 			},
 		},
 	}
-	return sidebarTooltip(folder.Name, folderDropTarget(m, folder.ID, view))
+	return sidebarTooltip(folder.Name, sidebarDropTarget(m, dropTarget{folderID: folder.ID}, view))
 }
 
 func syncFooter(m *AppModel) core.Node {

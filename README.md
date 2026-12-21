@@ -163,11 +163,11 @@ On a free bitwarden.com account, GoVault shows the verification codes of your lo
 - **Attachments**: encrypted upload, download and delete. Downloads are written as private files.
 - **Password history** for logins.
 - **Passkeys**: each login shows its passkey (website and creation date) read-only, and you can remove it. GoVault keeps passkeys and every other field it does not display intact when you edit an item.
-- **Organizations and shared collections**, honoring read-only and hidden-password permissions.
+- **Team vaults**: create any item type in one or more writable organization collections. Use **Collections** in the item header or **Assign to Collection** on selected rows to change membership. Moving a personal item to an organization is permanent: confirm the transfer and enter the master password if required. Collection members may gain access to secrets and attachments.
 - **Vault Health**: reused and weak passwords, expiring cards, unsecured websites and duplicate logins, checked entirely on your device.
 - **Encrypted backup**: export a password-protected, Bitwarden-compatible JSON file.
 - **Reviewed import**: import Bitwarden JSON or CSV exports and approve each change. CSV can only add items. JSON can also update existing items if you choose to.
-- **Multi-select and bulk actions**: Move to Folder, Move to Trash, Archive and Unarchive, Restore, and Delete Permanently. Drag items onto a sidebar folder (or No Folder) to move them there as well.
+- **Multi-select and bulk actions**: Move to Folder, Move to Trash, Archive and Unarchive, Restore, and Delete Permanently. Drag items onto a sidebar folder (or No Folder) to move them. Dragging onto a collection only adds editable items from the same organization; it never transfers personal items.
 - Clone items, empty Trash, folders, favorites, password and passphrase generator.
 - Website icons from your own server, with a switch to turn them off.
 

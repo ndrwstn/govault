@@ -520,6 +520,7 @@ func (m *AppModel) clearUnlockedUI() {
 	m.LockAutoFired = true
 	m.ClearSelection()
 	m.BulkDialog.Set(nil)
+	m.shareDialog.Set(nil)
 	m.ActiveCipher.Set(nil)
 	m.SelectedID.Set("")
 	m.discardDraft()

@@ -326,6 +326,23 @@ categories:
 folders: Folders
 newFolder: New Folder
 collections: Collections
+assignCollection: "Assign to Collection"
+owner: "Owner"
+personalOwner: "Personal"
+moveToOrg: "Move to Organization"
+transferItem: "Move “{name}” permanently to {organization} → {collection}?"
+transferCounts: "{organization} → {collection}\nPersonal items to transfer permanently: {personal, number, integer}\nOrganization items to add: {existing, number, integer}\nItems to skip: {skipped, number, integer}"
+transferDisclosure: "Collection members may gain access to passwords, password history, custom fields, passkeys and attachments. You cannot move transferred items back to your personal vault."
+transferHidden: "This collection may hide passwords and other secrets from you after the move."
+transferReprompt: "Enter your master password to complete the transfer."
+collectionsUpdated: "Items updated: {count, number, integer}"
+collectionPartial: "Item saved, but collections were not updated"
+errorLastCollection: "Select at least one writable collection."
+errorReadOnlyCollection: "This collection is read-only."
+errorCollectionMissing: "This collection is no longer available. Sync and try again."
+errorOwnerChange: "You cannot change the owner this way."
+errorShareKeys: "This item or an attachment lacks a separate encryption key. It cannot be transferred with its attachments."
+errorCollectionChanged: "The item or its collections changed. Sync and try again."
 tools:
   message: Tools
   description: The sidebar heading over Generator, Vault Health, Archive, Trash and Settings.

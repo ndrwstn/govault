@@ -131,6 +131,7 @@ func rowMenu(cx *core.Scope, m *AppModel, id string, at core.Point) {
 			desktop.MenuItem{Label: favoriteLabel(cx, c), Disabled: offline || readOnly || !m.CanFavorite(c), OnSelect: m.ToggleFavorite},
 			desktop.MenuItem{Separator: true},
 		)
+		items = m.collectionSubmenu(cx, items, []*state.Cipher{c})
 		if c.ArchivedDate != nil {
 			items = append(items, desktop.MenuItem{Label: locales.UnarchiveAction(cx), Disabled: !m.CanUnarchiveItem(c), OnSelect: func() { m.ArchiveActive(cx, false) }})
 		} else {
