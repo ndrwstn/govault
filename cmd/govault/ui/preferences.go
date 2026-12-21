@@ -34,8 +34,10 @@ type UserPrefs struct {
 	ShowTrayIcon          bool                  `json:"showTrayIcon"`
 	SidebarWidth          float32               `json:"sidebarWidth"`
 	ListWidth             float32               `json:"listWidth"`
+	CategoriesCollapsed   bool                  `json:"categoriesCollapsed,omitempty"`
 	FoldersCollapsed      bool                  `json:"foldersCollapsed"`
 	CollectionsCollapsed  bool                  `json:"collectionsCollapsed"`
+	ToolsCollapsed        bool                  `json:"toolsCollapsed,omitempty"`
 	GeneratorMode         string                `json:"generatorMode"`
 	PasswordOpts          gen.PasswordOptions   `json:"passwordOpts"`
 	PassphraseOpts        gen.PassphraseOptions `json:"passphraseOpts"`
