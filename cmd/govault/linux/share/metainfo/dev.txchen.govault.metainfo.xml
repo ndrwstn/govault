@@ -60,6 +60,11 @@
     <display_length compare="ge">768</display_length>
   </requires>
   <releases>
+    <release version="0.10.1" date="2026-12-20">
+      <description>
+        <p>Collapse Categories and Tools independently in the sidebar. GoVault remembers which sections you leave open.</p>
+      </description>
+    </release>
     <release version="0.10.0" date="2026-12-20">
       <description>
         <p>Create any item type in a team vault and manage collections for one or more items. GoVault asks for confirmation before permanently moving a personal item to an organization.</p>

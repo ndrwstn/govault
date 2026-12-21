@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.1 — 2026-12-20
+
+- Collapse **Categories** and **Tools** independently in the sidebar. Both start expanded, and GoVault remembers your choices between launches.
+- Refreshed the README and screenshots for v0.10.0.
+
 ## 0.10.0 — 2026-12-20
 
 - **Team vaults**: manage organization collections from the **Collections** button in the item header or the context submenu for one or more selected items (#30, inspired by @philippdormann’s #46).
