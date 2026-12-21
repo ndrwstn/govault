@@ -28,59 +28,45 @@
 
 <p align="center"><sub>Light, Dark or System appearance, chosen in Settings: <a href="docs/screenshots/vault-light.png">light</a> and <a href="docs/screenshots/vault-dark.png">dark</a>.</sub></p>
 
+## Why GoVault?
+| Metric | GoVault | Bitwarden Desktop 2026.10.4 |
+|---|---|---|
+| UI stack | Native Go + [NSGo](https://nsgo.dev), zero CGO (AppKit, GTK 4, Win32 with Direct2D) | Electron (Chromium + Node.js) and Angular |
+| macOS download | 10.4 MB DMG (0.9.8, Apple silicon) | 350.7 MB DMG (universal) |
+| macOS app on disk | 35.9 MB (0.9.8, Apple silicon) | 1,033 MB (universal: x86_64 + arm64) |
+| Linux download (x86_64) | 14.5 MB `.deb`, 15.6 MB AppImage (0.9.8) | 163.7 MB `.deb`, 215.8 MB AppImage |
+| Processes while idle | 1 (0.2.5) | 4 (main, GPU, network, renderer) |
+| Memory, idle with the vault unlocked | 64 MB (0.2.5) | 464 MB in total |
+| CPU, idle with the vault unlocked | under 0.1% (0.2.5) | about 3% in total |
+
+<sub>Downloads are GitHub assets (GoVault 0.9.8 includes `gv`). Idle tests used GoVault 0.2.5 on Apple silicon, macOS 27.2. Both apps used the same account and vault (~440 items), idle for at least 30 seconds with no item open. Memory sums physical footprints (`footprint`) across processes. CPU uses seven `top` samples five seconds apart and CPU time over those 30 seconds (GoVault 0.02 s, Bitwarden 0.96 s).</sub>
+
+**Scope.** Create accounts in the web vault. GoVault shows each passkey’s site and creation date and can remove it. Use the Bitwarden browser extension to create passkeys or sign in with them. GoVault has no browser extension integration or Bitwarden Send.
+
+**Free vs. Premium.** GoVault computes TOTP codes (desktop and `gv get totp`) and runs Vault Health locally, even on free bitwarden.com accounts. The official apps reserve these features for Premium. Attachments, Archive, YubiKey and Duo setup, emergency access and file Sends still require Premium on Bitwarden’s servers.
+
 ## Install
-
-### macOS (13 or later, Apple silicon and Intel)
-
-With [Homebrew](https://brew.sh) (recommended):
-
+**macOS 13+** · [Homebrew](https://brew.sh) (recommended):
 ```sh
 brew install --cask txchen/tap/govault
 ```
+Or download a DMG from [Releases](https://github.com/txchen/govault/releases/latest): `govault-<version>-macos-arm64.dmg` (Apple silicon) or `govault-<version>-macos-x64.dmg` (Intel). The app is signed with Developer ID and notarized by Apple. **GoVault → Check for Updates…** works before sign-in.
 
-Or download `govault-<version>-macos-arm64.dmg` (Apple silicon) or `govault-<version>-macos-x64.dmg` (Intel) from [Releases](https://github.com/txchen/govault/releases/latest). The app is signed with a Developer ID and notarized by Apple. It updates itself; you can also choose **GoVault → Check for Updates…** at any time, even before signing in.
-
-### Linux (x86_64 and arm64)
-
+**Linux (x86_64 and arm64)** · Shell:
 ```sh
 curl -fsSL https://raw.githubusercontent.com/txchen/govault/v0.10.0/scripts/install-linux.sh | sh
 ```
+Requires GTK 4, OpenSSH 8.1+ for verification and FUSE 2 for AppImage. The script uses pacman (`.pkg.tar.gz` on Arch, Manjaro and EndeavourOS), apt (`.deb` on Debian, Ubuntu and derivatives) or AppImage with a launcher and icon elsewhere. Before installation, the script verifies `checksums.txt` with `ssh-keygen` and the [pinned release key](scripts/release-signing-key.pub), then checks the download’s SHA-256 against the signed list.
 
-The script detects your distribution and installs:
+**Linux options** after `sh -s --`: `--version v0.10.0` (signed releases from v0.3.0; default: latest), `--appimage` (any distribution), `--system` (AppImage under `/usr/local` for all users), `--uninstall` (keeps cache and settings).<br>Example: `curl -fsSL https://raw.githubusercontent.com/txchen/govault/v0.10.0/scripts/install-linux.sh | sh -s -- --appimage`
 
-- the `.pkg.tar.gz` package with `pacman` on Arch, Manjaro and EndeavourOS,
-- the `.deb` package with `apt` on Debian, Ubuntu and derivatives,
-- the `.AppImage` everywhere else (Fedora, openSUSE and others), with a launcher entry and icon.
-
-Before anything is installed, the script verifies the signature on the release's `checksums.txt` with `ssh-keygen` against the GoVault release key it pins ([`scripts/release-signing-key.pub`](scripts/release-signing-key.pub)), then checks the download against it. It needs OpenSSH 8.1 or later, and installs v0.3.0 and later releases, which are signed. Options go after `sh -s --`:
-
-| Option | Effect |
-|---|---|
-| `--version v0.3.0` | Install a specific release instead of the latest |
-| `--appimage` | Use the AppImage on any distribution |
-| `--system` | Install the AppImage for all users under `/usr/local` |
-| `--uninstall` | Remove GoVault (your vault cache and settings are kept) |
-
-For example: `curl -fsSL https://raw.githubusercontent.com/txchen/govault/v0.10.0/scripts/install-linux.sh | sh -s -- --appimage`
-
-GoVault needs GTK 4 on Linux; the AppImage also needs FUSE 2.
-
-### Windows (x64 and arm64)
-
-In PowerShell:
-
+**Windows (x64 and arm64)** · PowerShell:
 ```powershell
 irm https://github.com/txchen/govault/releases/latest/download/install.ps1 | iex
 ```
+The script detects your architecture, verifies SHA-256 and installs for your account. Or run `govault-<version>-windows-x64-setup.exe` or `govault-<version>-windows-arm64-setup.exe` from [Releases](https://github.com/txchen/govault/releases/latest). The unsigned installer may trigger SmartScreen (**More info → Run anyway**). **Check for Updates…** is in the tray and GoVault menu (Alt).
 
-The script picks the installer for your processor, checks its SHA-256 and installs GoVault for your user account. You can also download `govault-<version>-windows-x64-setup.exe` (or `windows-arm64-setup.exe`) from [Releases](https://github.com/txchen/govault/releases/latest) and run it.
-
-The installer is not code-signed yet, so Windows SmartScreen may show a warning the first time you run it: choose **More info**, then **Run anyway**. GoVault updates itself; you can also choose **Check for Updates…** from the tray icon or the GoVault menu (press Alt to show the menu bar).
-
-### Try it without a server, or build from source
-
-You need Go (see [`go.mod`](go.mod) for the version).
-
+**Build from source or try the demo** · See [`go.mod`](go.mod) for the Go version.
 ```sh
 git clone https://github.com/txchen/govault && cd govault
 go run ./cmd/govault --demo        # built-in sample vault, separate settings, no server needed
@@ -88,10 +74,47 @@ CGO_ENABLED=0 go build ./cmd/govault
 go tool nsgo build -target macos_arm64 ./cmd/govault   # macOS app bundle
 ```
 
+## Features
+### Compatible with your server
+- Connect to bitwarden.com, bitwarden.eu or self-hosted Bitwarden or Vaultwarden with real-time SignalR (MessagePack) sync and offline access via the encrypted cache.
+- GoVault supports PBKDF2 and Argon2id, per-item keys and AES-256-CBC with HMAC-SHA256.
+### Sign-in and security
+- Switch between accounts with separate security settings; switching locks the previous vault.
+- Use browser SSO/OIDC on Bitwarden or Vaultwarden 1.37.4+, or sign in with your master password.
+- Two-step login supports authenticator apps, email, YubiKey OTP and remembered devices; new devices can verify by email.
+- Unlock with Touch ID on macOS (hardware-protected Keychain when entitled) or Windows Hello on Windows 11 (PIN, face or fingerprint).
+- Windows Hello works across restarts with Microsoft Passport KSP and for one session otherwise.
+- Confirm your master password to set a device-local **app password** or PIN for offline unlock.
+- App passwords expire on exit unless saved in the system credential store; five failed attempts disable them.
+- GoVault locks after inactivity or when your Mac sleeps or locks the screen.
+- Copied secrets clear after a configurable timeout; GoVault hides them from Windows history and cloud sync, marks them concealed and transient on macOS and asks Linux clipboard managers not to save them.
+### Your vault
+- Manage all eight types: logins, cards, identities, secure notes, bank accounts, driver’s licenses, passports and SSH keys.
+- Generate usernames, passwords, passphrases and Ed25519 keys, and view login password history and live TOTP codes.
+- The optional read-only local `ssh-agent` asks before signing unless you enable **Follow vault lock** to sign while unlocked.
+- **Follow vault lock** keeps eligible public keys in memory while locked so you can unlock to approve matching requests.
+- In the login editor, choose one of seven Bitwarden match modes for each URI.
+- List icons flag passkeys and expired cards, and login details show inline weak-password hints.
+- **Team vaults:** Create any item type in writable organization collections and manage membership from the item header’s **Collections** button or context menus.
+- Drag items to a folder or **No Folder**; dropping on a collection only adds editable items from that organization.
+- GoVault asks you to confirm permanent transfers of personal items to an organization and prompts again for your master password on protected items.
+- **Vault Health** checks locally for weak or reused passwords, duplicate logins, expiring cards and unsecured websites.
+- **Reviewed import:** Approve each change from Bitwarden JSON (create or update) or CSV (create only).
+- **Encrypted backup:** Export a password-protected, Bitwarden-compatible JSON file.
+- Upload, download and delete encrypted attachments; downloads use private files.
+- Clone items, mark favorites, empty Trash or multi-select to move, archive, unarchive, trash, restore or permanently delete items.
+### Native desktop
+- Search above the item list by category or folder, or search everything with one click.
+- Press `⌘F` to focus search, `Down` or `Enter` for the first result and `Esc` to clear or return to the list.
+- The sort menu button offers Name (A–Z or Z–A) and Modified (newest or oldest first).
+- Search includes names, usernames, sites, notes, custom fields, card and identity details, SSH fingerprints, banks, account holders and document issuers.
+- Resize three panes, choose Light, Dark or System appearance and toggle website icons from your server.
+- Use keyboard shortcuts, Back/Forward (including Mac mouse side buttons), an optional global show/hide shortcut, menu bar icon and launch at login.
+- GoVault supports native save dialogs on all three platforms and signed automatic updates.
+- Follow the system language or choose one of [10 locales](docs/i18n.md): English, 简体中文, 繁體中文, 日本語, 한국어, Deutsch, Français, Español, Português (Brasil) and Русский.
+
 ## Command line: `gv`
-
-GoVault includes `gv`, a command-line client that speaks the [Bitwarden CLI](https://bitwarden.com/help/cli/)'s commands, options, environment variables and output, so scripts written for `bw` work by changing the command name. It needs no display or desktop session and runs on headless servers.
-
+GoVault includes `gv`, a headless client that matches [Bitwarden CLI](https://bitwarden.com/help/cli/) commands, options, environment variables and output for supported workflows.
 ```sh
 gv config server https://vault.example.com
 gv login you@example.com              # or: BW_CLIENTID=… BW_CLIENTSECRET=… gv login --apikey
@@ -102,99 +125,30 @@ gv get totp github.com
 gv sync
 gv lock
 ```
+<details><summary>How gv is added to PATH</summary>
 
-`gv` comes with GoVault; there is nothing else to download.
-
-| Installed with | Putting `gv` on your PATH | Removing it |
+| Install method | Location | Removal |
 |---|---|---|
-| Windows installer | Automatic: the installer adds its folder to your user Path (open a new terminal) | Uninstalling GoVault removes `gv` and the Path entry |
-| `install-linux.sh`, AppImage | Automatic: `~/.local/bin/gv` (`/usr/local/bin/gv` with `--system`), which keeps working without FUSE or a display and follows GoVault's updates | `install-linux.sh --uninstall` |
-| `.deb` or pacman package | Automatic: `/usr/bin/gv` | Removing the package removes it |
-| macOS app | **Settings → Command Line → Install** links `/usr/local/bin/gv` to the app (asks for an administrator password once) and updates with the app. It is offered for the signed GoVault in `/Applications` | **Settings → Command Line → Uninstall** |
-| Homebrew | Automatic with the cask | `brew uninstall --cask govault` |
+| Windows installer | Install folder on user PATH (open a new terminal) | Uninstall GoVault |
+| Linux AppImage via script | `~/.local/bin/gv` or `/usr/local/bin/gv` with `--system`; follows updates, no FUSE needed | `install-linux.sh --uninstall` |
+| Debian or pacman package | `/usr/bin/gv` | Remove package |
+| Signed Mac app in `/Applications` | **Settings → Command Line → Install** links `/usr/local/bin/gv` to the app (admin password once) | **Settings → Command Line → Uninstall** |
+| Homebrew | Automatic with cask | `brew uninstall --cask govault` |
+</details>
 
-It supports `login` (master password with authenticator, email or YubiKey two-step login, a personal API key, or browser-based SSO/OIDC), `unlock`, `lock`, `logout`, `status`, `sync`, `config server`, `list`, `get` (items, fields, TOTP codes, attachments, folders, collections, organizations, fingerprints), `create`, `edit`, `delete`, `restore` and `archive` (items, folders, attachments, item collections), `import` and `export` (Bitwarden JSON and CSV, encrypted with the account key or a password, and ZIP with attachments), `generate`, `encode` and `completion`. It does not yet move items to organizations, administer organizations, or use Send. `gv` keeps its own sign-in, separate from the app's, under `GoVault CLI` in your configuration directory (or `$BITWARDENCLI_APPDATA_DIR`), and keeps its credentials in the system keychain when there is one. See [docs/cli-design.md](docs/cli-design.md) for details and the few differences from `bw`.
+`gv` supports password login, 2FA, SSO/OIDC, personal API keys, sync, item and folder CRUD, collection membership, TOTP, attachments, import/export and password generation. Unlike the desktop app, it cannot yet transfer personal items to organizations; it also lacks organization administration and Send.
 
-## Why GoVault?
-
-Bitwarden's mobile apps are native, but its desktop app is an Electron and Angular application: it ships a Chromium browser engine and Node.js, runs several processes, and is large to download and keep in memory. GoVault is a desktop client written in Go on native platform views (AppKit on macOS, GTK 4 on Linux, Win32 with Direct2D on Windows), with no CGO and a single process.
-
-| | GoVault | Bitwarden Desktop 2026.10.4 |
-|---|---|---|
-| UI stack | Native views via [NSGo](https://nsgo.dev), Go, zero CGO | Electron (Chromium + Node.js) and Angular |
-| macOS download | 10.4 MB DMG (0.9.8, Apple silicon) | 350.7 MB DMG (universal) |
-| macOS app on disk | 35.9 MB (0.9.8, Apple silicon) | 1,033 MB (universal: x86_64 + arm64) |
-| Linux download (x86_64) | 14.5 MB `.deb`, 15.6 MB AppImage (0.9.8) | 163.7 MB `.deb`, 215.8 MB AppImage |
-| Processes while idle | 1 (0.2.5) | 4 (main, GPU, network, renderer) |
-| Memory, idle with the vault unlocked | 64 MB (0.2.5) | 464 MB in total |
-| CPU, idle with the vault unlocked | under 0.1% (0.2.5) | about 3% in total |
-
-<sub>Measured on an Apple silicon Mac running macOS 27.2. Memory is the physical footprint from `footprint`, summed over all of an app's processes. CPU is from seven `top` samples 5 seconds apart and from the CPU time each app used over the same 30 seconds. Both apps were signed in to the same account and vault (about 440 items), showing the main vault list with no item open, idle for at least 30 seconds (CPU time used: GoVault 0.02 s, Bitwarden 0.96 s). The process, memory and CPU rows were measured on GoVault 0.2.5. Download sizes are the release assets on GitHub, and GoVault's sizes are those of 0.9.8, which includes `gv`.</sub>
-
-GoVault does not replace everything the official app does. It has no Bitwarden Send and no browser-extension integration, and accounts are created on your server's web vault. GoVault keeps the passkeys stored in your vault, shows them on each item, and can remove them, but it cannot create passkeys or sign in with them. Use the Bitwarden browser extension for that.
-
-On a free bitwarden.com account, GoVault shows the verification codes of your logins' TOTP secrets, in the app and with `gv get totp`, and runs Vault Health (reused and weak passwords, expiring cards, unsecured websites). The official apps include these with Premium; GoVault computes both locally on your device. Premium features that rely on Bitwarden's servers still need Premium: attachments, the Archive, YubiKey and Duo two-step login setup, emergency access, and file Sends.
-
-## Features
-
-**Compatible with your server**
-
-- Works with Vaultwarden and Bitwarden-compatible servers: PBKDF2 and Argon2id key derivation, AES-256-CBC with HMAC-SHA256 item encryption, per-item keys.
-- Real-time sync over the server's SignalR (MessagePack) channel, so changes from other devices appear immediately.
-- Offline first: the vault opens from an encrypted local cache when the server is unreachable.
-
-**Sign-in and security**
-
-- Sign in to bitwarden.com, bitwarden.eu or your self-hosted server, chosen on the sign-in screen.
-- Stay signed in to multiple Bitwarden or Vaultwarden accounts on the same device. Switching locks the previous vault, so at most one is unlocked at a time. Each account keeps its own security preferences.
-- Two-step login with an authenticator app, email or YubiKey (OTP), with "remember this device", and new-device verification by email.
-- Sign in through your browser with SSO/OIDC on Bitwarden or Vaultwarden 1.37.4+.
-- Windows Hello quick unlock on Windows 11 with a PIN, face, or fingerprint. Microsoft Passport KSP protects the unlock key so Windows Hello works across GoVault restarts. If persistent protection is unavailable, quick unlock lasts only for the current session.
-- Touch ID unlock on macOS, using a hardware-protected keychain item when the build is entitled to it.
-- In **Settings → Security**, confirm your master password to set a device-local **app password** (or numeric PIN) for offline unlock. It expires when GoVault exits unless you opt to keep it in the system credential store. Five failed attempts disable app password unlock; use your master password instead. A short PIN has no hardware-backed guess protection.
-- Locks after inactivity and, on macOS, when the Mac sleeps or the screen locks.
-- Master password reprompt for sensitive items: revealing, copying, editing and showing verification codes ask again.
-- Copied secrets clear after the configured timeout. GoVault marks them concealed and transient on macOS, excludes them from Windows clipboard history and cloud sync, and asks Linux clipboard managers such as KDE Klipper not to store them.
-- Releases macOS Secure Event Input as soon as a password field no longer needs it.
-
-**Your vault**
-
-- Logins (with live verification codes), cards, identities, secure notes, **bank accounts**, **driver’s licenses**, **passports** and **SSH keys**, with an Ed25519 key generator and an optional read-only local `ssh-agent` (off by default). GoVault asks before signing with a vault key by default. Enable **Follow vault lock** in SSH Agent settings to sign while the vault is unlocked and unlock to approve a matching request after it locks. This mode keeps eligible public keys in memory while locked so SSH clients can offer them.
-- **Attachments**: encrypted upload, download and delete. Downloads are written as private files.
-- **Password history** for logins.
-- **Passkeys**: each login shows its passkey (website and creation date) read-only, and you can remove it. GoVault keeps passkeys and every other field it does not display intact when you edit an item.
-- **Team vaults**: create any item type in one or more writable organization collections. Use **Collections** in the item header or **Assign to Collection** on selected rows to change membership. Moving a personal item to an organization is permanent: confirm the transfer and enter the master password if required. Collection members may gain access to secrets and attachments.
-- **Vault Health**: reused and weak passwords, expiring cards, unsecured websites and duplicate logins, checked entirely on your device.
-- **Encrypted backup**: export a password-protected, Bitwarden-compatible JSON file.
-- **Reviewed import**: import Bitwarden JSON or CSV exports and approve each change. CSV can only add items. JSON can also update existing items if you choose to.
-- **Multi-select and bulk actions**: Move to Folder, Move to Trash, Archive and Unarchive, Restore, and Delete Permanently. Drag items onto a sidebar folder (or No Folder) to move them. Dragging onto a collection only adds editable items from the same organization; it never transfers personal items.
-- Clone items, empty Trash, folders, favorites, password and passphrase generator.
-- Website icons from your own server, with a switch to turn them off.
-
-**Native desktop**
-
-- Set an optional global shortcut to show or hide GoVault (disabled by default).
-- Light, Dark or System appearance, resizable three-pane layout.
-- Search from the toolbar (⌘F), scoped to the selected category or folder with one click to search everything. It matches names, usernames, websites, notes, custom fields, card and identity details, SSH key fingerprints, bank names, account holders and document issuers. Bank identifiers, PINs and document numbers on these items are masked and excluded from search.
-- Sort the list by name or by modification date. A key icon marks the logins that have a passkey.
-- Back and Forward through views and items, including the mouse side buttons on macOS.
-- Optional menu bar icon, launch at login, keyboard shortcuts throughout.
-- Speaks English, 简体中文, 繁體中文, 日本語, 한국어, Deutsch, Français, Español, Português (Brasil) and Русский, following your system language or the one you pick in Settings. Native speakers: please report translation problems in [GitHub issues](https://github.com/txchen/govault/issues) (see [docs/i18n.md](docs/i18n.md)).
-- Signed automatic updates.
+`gv` has its own sign-in and profile (`GoVault CLI` in your config directory or `$BITWARDENCLI_APPDATA_DIR`) and uses the system keychain when available. The [CLI guide](docs/cli-design.md) covers JSON, CSV, encrypted backups, ZIP exports with attachments, archive and restore, `encode`, completion and differences from `bw`.
 
 ## Security
+- **Encrypted cache:** GoVault writes the server’s encrypted data to an atomic JSON snapshot. It never caches plaintext or stores your master password.
+- **Lock and logout:** GoVault wipes user and organization keys and decrypted items, and cancels pending network requests and secret actions.
+- **Protected items:** GoVault prompts again before you edit an item, reveal or copy secrets, or view verification codes.
+- **Password entry:** Short PINs lack hardware protection against guessing. On macOS, GoVault releases Secure Event Input when password fields no longer need it.
+- **Privacy:** Search excludes masked bank identifiers, PINs and document numbers. Edits preserve passkeys and undisplayed fields. Collection members may gain access to transferred secrets and attachments.
+- **UI-free core:** [`internal/vaultcore`](internal/vaultcore) handles cryptography, server communication and vault logic without GUI or platform imports.
 
-- **No plaintext on disk.** The vault is cached only as the server's encrypted data in an atomically written JSON snapshot, not in a database. The master password is never stored.
-- **Keys leave memory on lock.** Locking or logging out wipes the user key, organization keys and decrypted items, and cancels pending network work and secret actions.
-- **A UI-free core.** All cryptography, server communication and vault logic live in [`internal/vaultcore`](internal/vaultcore), which imports no GUI or platform code.
-
-More detail:
-
-- [Architecture and design](docs/architecture.md): system boundaries, security model and resource budget.
-- [`vaultcore` specification](docs/vaultcore-spec.md): interfaces, Vaultwarden HTTP and SignalR contracts, encryption and test vectors.
-- [UI and state machine](docs/ui-and-state-machine.md): screens, states, shortcuts and signal wiring.
-- [Official client and protocol research](docs/research/official-client-and-protocol.md): the source analysis behind the design.
+[Architecture](docs/architecture.md) · [Vault core specification](docs/vaultcore-spec.md) · [UI and state machine](docs/ui-and-state-machine.md) · [Protocol research](docs/research/official-client-and-protocol.md) · [Report issues](https://github.com/txchen/govault/issues)
 
 ## License
-
 GoVault is released under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE) (`LicenseRef-MITNC-1.0`). Built with [NSGo](https://nsgo.dev) (Apache License 2.0). Passphrases use the [EFF large wordlist](https://www.eff.org/dice) by the Electronic Frontier Foundation, licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) (dice numbers removed).
