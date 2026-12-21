@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.0 — 2026-12-20
+
+- **Team vaults**: manage organization collections from the **Collections** button in the item header or the context submenu for one or more selected items (#30, inspired by @philippdormann’s #46).
+- Choose the owner and writable collections when creating any of the eight item types. Dragging onto a collection only adds editable items from the same organization. The new controls are available in all 10 locales.
+- Moving a personal item to an organization is irreversible. GoVault asks for confirmation, prompts again for the master password when required, and blocks transfers of items without an item key if any data or attachments would be lost.
+
 ## 0.9.12 — 2026-12-20
 
 - Press Escape to dismiss a dropdown, clear search or return from an empty search to the list. Down or Enter selects the first result. These shortcuts leave IME composition alone.
