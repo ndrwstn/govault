@@ -3,7 +3,7 @@
 ## Remotes and branches
 
 - `origin` = `git@github.com:ndrwstn/govault.git` — this fork, the only push target.
-- `upstream` = `https://github.com/txchen/govault.git` — canonical parent repository, read-only. Never push to `upstream`; all outbound changes go there as pull requests.
+- `upstream` = `https://github.com/txchen/govault.git` — canonical parent repository, read-only; its push URL is set to `no_push` so accidental pushes fail. All outbound changes go there as pull requests.
 - `master` mirrors `upstream/master` and tracks it. Do not commit on `master`.
 - `dev` is the integration branch used locally and by the flake. Its published copy is `origin/dev`.
 - `feat/<topic>` branches are made from updated `upstream/master` and integrated into `dev`.
