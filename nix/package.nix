@@ -88,6 +88,21 @@ let
   ];
 
   minMacOSVersion = "13.0";
+
+  # Tests that need services the Nix build sandbox does not provide:
+  # - Settings scroll test: Linux-only viewport limitation.
+  # - macOS pasteboard tests: NSPasteboard requires the pasteboard service.
+  # - clitool uninstall test: safeAncestors expects an administrator, while
+  #   the Nix builder runs as the unprivileged nixbld user.
+  skipTests = [
+    "TestSettingsTogglesPreserveScroll"
+  ]
+  ++ lib.optionals stdenv.hostPlatform.isDarwin [
+    "TestConcealedClipboardMarkersAndAutoClear"
+    "TestConcealedClipboardSkipsClearWhenChangeCountChanged"
+    "TestConcealedClipboardClearPendingOnQuit"
+    "TestUntrustedCopiesCannotInstall"
+  ];
 in
 buildGoModule {
   pname = "govault";
@@ -149,7 +164,7 @@ buildGoModule {
   checkPhase = ''
     runHook preCheck
     export GOFLAGS="''${GOFLAGS//-trimpath/}"
-    go test -count=1 -skip '^TestSettingsTogglesPreserveScroll$' ./...
+    go test -count=1 -skip '^(${lib.concatStringsSep "|" skipTests})$' ./...
     runHook postCheck
   '';
 
